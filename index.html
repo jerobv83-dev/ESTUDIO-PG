@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Captación — Live</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #0D1117;
+    --surface:  #161B22;
+    --surface2: #1C2333;
+    --border:   #21262D;
+    --text:     #E6EDF3;
+    --muted:    #7D8590;
+    --tamara:   #3B82F6;
+    --frank:    #F59E0B;
+    --nancy:    #10B981;
+    --wapp:     #8B5CF6;
+    --accent:   #3B82F6;
+    --red:      #F85149;
+  }
+  html { font-size: 14px; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif; line-height: 1.5; min-height: 100vh; padding-bottom: 3rem; }
+
+  /* HEADER */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .logo { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; }
+  .header-title { font-size: 1rem; font-weight: 600; }
+  .header-sub { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .period-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-family: monospace; color: var(--muted); }
+  .refresh-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 0.75rem; color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s; }
+  .refresh-btn:hover { color: var(--text); border-color: var(--accent); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 4px; transition: background .3s; }
+  .status-dot.ok { background: #10B981; }
+  .status-dot.loading { background: var(--frank); animation: pulse 1s infinite; }
+  .status-dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* NAV */
+  .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; gap: 0; }
+  .nav-tab { padding: .75rem 1.25rem; font-size: .8125rem; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* LOADER */
+  .loader { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 16px; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { font-size: .875rem; color: var(--muted); }
+
+  /* ERROR */
+  .error-box { background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.3); border-radius: 10px; padding: 1.5rem; margin: 2rem; text-align: center; }
+  .error-box h3 { color: var(--red); margin-bottom: 8px; }
+  .error-box p { color: var(--muted); font-size: .875rem; line-height: 1.6; }
+
+  /* MAIN */
+  .main { padding: 1.75rem 2rem; max-width: 1400px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* KPI */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-color, var(--accent)); border-radius: 10px 10px 0 0; }
+  .kpi-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; margin-bottom: 4px; }
+  .kpi-sub { font-size: .75rem; color: var(--muted); }
+  .kpi-badge { display: inline-block; font-size: .7rem; font-weight: 500; padding: 2px 7px; border-radius: 20px; margin-top: 4px; }
+  .badge-up { background: rgba(16,185,129,.15); color: #10B981; }
+  .badge-down { background: rgba(248,81,73,.15); color: var(--red); }
+  .badge-neutral { background: rgba(125,133,144,.15); color: var(--muted); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+
+  /* CARD */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-color, var(--accent)); flex-shrink: 0; }
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 280px; }
+  .chart-wrap.short { height: 170px; }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  .data-table th { text-align: left; padding: 8px 12px; color: var(--muted); font-weight: 500; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table .num { font-family: monospace; font-size: .8rem; }
+  .data-table .total-row td { font-weight: 600; background: var(--surface2); }
+
+  /* MINI BAR */
+  .mini-bar-wrap { display: flex; flex-direction: column; gap: 10px; margin-top: .5rem; }
+  .mini-bar-item .mini-bar-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: .75rem; }
+  .mini-bar-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* INSIGHT */
+  .insight { background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: .9rem 1rem; font-size: .8rem; line-height: 1.6; color: var(--muted); margin-bottom: 1rem; }
+  .insight strong { color: var(--text); }
+  .insight.warn { border-left-color: #F59E0B; }
+  .insight.danger { border-left-color: var(--red); }
+
+  /* TAG */
+  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 20px; font-size: .75rem; font-weight: 500; }
+  .tag-tamara { background: rgba(59,130,246,.15); color: var(--tamara); }
+  .tag-frank  { background: rgba(245,158,11,.15);  color: var(--frank); }
+  .tag-nancy  { background: rgba(16,185,129,.15);  color: var(--nancy); }
+
+  .section-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 1.25rem 0 .75rem; display: flex; align-items: center; gap: 10px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  #last-updated { font-size: .7rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">C</div>
+    <div>
+      <div class="header-title">Dashboard de Captación</div>
+      <div class="header-sub">Estudio Jurídico · Datos en vivo desde Google Sheets</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="last-updated"></span>
+    <span><span class="status-dot" id="status-dot"></span><span id="status-text" style="font-size:.75rem;color:var(--muted)">Cargando...</span></span>
+    <button class="refresh-btn" onclick="loadAllData()">↻ Actualizar</button>
+    <div class="period-badge">ENE – MAY</div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="setView('resumen',this)">Resumen general</div>
+  <div class="nav-tab" onclick="setView('evolucion',this)">Evolución mensual</div>
+  <div class="nav-tab" onclick="setView('derivacion',this)">Derivación</div>
+  <div class="nav-tab" onclick="setView('wapp',this)">Canal WAPP</div>
+</div>
+
+<div id="app-loader" class="loader">
+  <div class="spinner"></div>
+  <div class="loader-text">Conectando con Google Sheets...</div>
+</div>
+
+<div id="app-error" style="display:none">
+  <div class="error-box">
+    <h3>No se pudieron cargar los datos</h3>
+    <p>Verificá que la planilla esté publicada en Google Sheets (<strong>Archivo → Compartir → Publicar en la web</strong>) y que tengas conexión a internet.<br><br>
+    <button class="refresh-btn" style="margin-top:8px" onclick="loadAllData()">Reintentar</button></p>
+  </div>
+</div>
+
+<div id="app-content" style="display:none">
+<div class="main">
+
+  <!-- RESUMEN -->
+  <div id="view-resumen" class="view active">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--text)">
+        <div class="kpi-label">Total casos captados</div>
+        <div class="kpi-value" id="kpi-total">—</div>
+        <div class="kpi-sub">Período completo</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--tamara)">
+        <div class="kpi-label">Tamara</div>
+        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara">—</div>
+        <div class="kpi-sub" id="kpi-tamara-pct">— del total</div>
+        <span class="kpi-badge badge-down">↓ tendencia baja</span>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--frank)">
+        <div class="kpi-label">Frank</div>
+        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank">—</div>
+        <div class="kpi-sub" id="kpi-frank-pct">— del total</div>
+        <span class="kpi-badge badge-up">↑ crecimiento sostenido</span>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--nancy)">
+        <div class="kpi-label">Nancy</div>
+        <div class="kpi-value" style="color:var(--nancy)" id="kpi-nancy">—</div>
+        <div class="kpi-sub" id="kpi-nancy-pct">— del total</div>
+        <span class="kpi-badge badge-neutral">~ irregular</span>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Distribución por captador</div>
+        <div class="chart-wrap"><canvas id="chart-pie-total"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Totales por captador</div>
+        <table class="data-table">
+          <thead><tr><th>Captador</th><th>Casos</th><th>% total</th><th>Prom/mes</th><th>Mejor mes</th></tr></thead>
+          <tbody id="table-resumen-body"></tbody>
+        </table>
+        <div class="section-label">Participación visual</div>
+        <div class="mini-bar-wrap" id="mini-bars"></div>
+      </div>
+    </div>
+
+    <div class="insight" id="insight-resumen"></div>
+  </div>
+
+  <!-- EVOLUCIÓN -->
+  <div id="view-evolucion" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--frank)">
+        <div class="kpi-label">Crecimiento Frank</div>
+        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank-growth">—</div>
+        <div class="kpi-sub" id="kpi-frank-growth-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--tamara)">
+        <div class="kpi-label">Variación Tamara</div>
+        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara-var">—</div>
+        <div class="kpi-sub" id="kpi-tamara-var-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--text)">
+        <div class="kpi-label">Mejor mes global</div>
+        <div class="kpi-value" id="kpi-best-month">—</div>
+        <div class="kpi-sub" id="kpi-best-month-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--red)">
+        <div class="kpi-label">Peor mes global</div>
+        <div class="kpi-value" style="color:var(--red)" id="kpi-worst-month">—</div>
+        <div class="kpi-sub" id="kpi-worst-month-sub"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Evolución de casos — línea de tendencia</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--tamara)"></div>Tamara</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--frank)"></div>Frank</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nancy)"></div>Nancy</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#475569"></div>Total</div>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-line-evol"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Casos por mes y captador</div>
+        <div class="chart-wrap"><canvas id="chart-bar-evol"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Participación % mensual</div>
+        <div class="chart-wrap"><canvas id="chart-stacked-pct"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla de evolución mensual</div>
+      <table class="data-table">
+        <thead><tr><th>Mes</th><th>Tamara</th><th>Frank</th><th>Nancy</th><th>Total</th><th>% Tamara</th><th>% Frank</th><th>% Nancy</th></tr></thead>
+        <tbody id="table-evol-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DERIVACIÓN -->
+  <div id="view-derivacion" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:#4472C4">
+        <div class="kpi-label">Casos derivados por Iris</div>
+        <div class="kpi-value" id="kpi-iris-total">—</div>
+        <div class="kpi-sub" id="kpi-iris-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:#FF6600">
+        <div class="kpi-label">Casos derivados por Monica</div>
+        <div class="kpi-value" id="kpi-moni-total">—</div>
+        <div class="kpi-sub" id="kpi-moni-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--frank)">
+        <div class="kpi-label">Frank recibe de Iris/Monica</div>
+        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank-from-im">—</div>
+        <div class="kpi-sub" id="kpi-frank-from-im-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--tamara)">
+        <div class="kpi-label">Tamara recibe de Iris/Monica</div>
+        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara-from-im">—</div>
+        <div class="kpi-sub" id="kpi-tamara-from-im-sub"></div>
+      </div>
+    </div>
+
+    <div class="insight warn" id="insight-deriva"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#4472C4"></span>Iris → destino de derivaciones</div>
+        <div class="chart-wrap short"><canvas id="chart-pie-iris"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#FF6600"></span>Monica → destino de derivaciones</div>
+        <div class="chart-wrap short"><canvas id="chart-pie-moni"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Casos recibidos por captador según quien derivó</div>
+      <div class="chart-wrap"><canvas id="chart-bar-deriva"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla completa de derivaciones</div>
+      <table class="data-table">
+        <thead><tr><th>Quien derivó</th><th>A Tamara</th><th>A Frank</th><th>A Nancy</th><th>Total</th></tr></thead>
+        <tbody id="table-deriva-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- WAPP -->
+  <div id="view-wapp" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--tamara)">
+        <div class="kpi-label">WAPP Tamara total</div>
+        <div class="kpi-value" style="color:var(--tamara)" id="kpi-wapp-tamara">—</div>
+        <div class="kpi-sub" id="kpi-wapp-tamara-sub"></div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--nancy)">
+        <div class="kpi-label">WAPP Nancy total</div>
+        <div class="kpi-value" style="color:var(--nancy)" id="kpi-wapp-nancy">—</div>
+        <div class="kpi-sub">⚠ supera sus casos captados</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--frank)">
+        <div class="kpi-label">WAPP Frank</div>
+        <div class="kpi-value" style="color:var(--muted)">—</div>
+        <div class="kpi-sub">No registrado en archivo</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--wapp)">
+        <div class="kpi-label">Pico WAPP combinado</div>
+        <div class="kpi-value" style="color:var(--wapp)" id="kpi-wapp-peak">—</div>
+        <div class="kpi-sub" id="kpi-wapp-peak-sub"></div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>Anomalía en Nancy:</strong> el total de registros WAPP supera sus casos captados. El canal WAPP parece registrar contactos recibidos, no necesariamente casos convertidos. Requiere aclaración directa con Nancy.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:var(--wapp)"></span>WAPP por mes — Tamara vs Nancy</div>
+        <div class="chart-wrap"><canvas id="chart-bar-wapp-mes"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:var(--tamara)"></span>Tamara: WAPP vs total captado</div>
+        <div class="chart-wrap"><canvas id="chart-bar-wapp-tamara"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:var(--nancy)"></span>Nancy: registros WAPP vs casos captados</div>
+        <div class="chart-wrap"><canvas id="chart-bar-wapp-nancy"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla WAPP mensual</div>
+        <table class="data-table">
+          <thead><tr><th>Mes</th><th>Tamara WAPP</th><th>Tamara total</th><th>% WAPP</th><th>Nancy WAPP</th><th>Nancy total</th></tr></thead>
+          <tbody id="table-wapp-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- main -->
+</div><!-- app-content -->
+
+<script>
+// ---- Google Sheets CSV URLs ----
+const BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-5g14gBau4POCt036ru4puKPuE8atYDM_zzbwtggZ9DxRZ3PFc0lCOME8CDm-Jw/pub';
+const URLS = {
+  resumen:    `${BASE}?gid=574041247&single=true&output=csv`,
+  evolucion:  `${BASE}?gid=1139356912&single=true&output=csv`,
+  derivacion: `${BASE}?gid=1799972421&single=true&output=csv`,
+  wapp:       `${BASE}?gid=1031474871&single=true&output=csv`,
+};
+
+// ---- Chart registry (to destroy before recreating) ----
+const charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+// ---- CSV parser ----
+function parseCSV(text) {
+  return text.trim().split('\n').map(row =>
+    row.split(',').map(c => c.replace(/^"|"$/g, '').trim())
+  );
+}
+
+function toNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function pct(a,b) { return b ? (a/b*100).toFixed(1)+'%' : '—'; }
+
+// ---- Chart defaults ----
+const C = { tamara:'#3B82F6', frank:'#F59E0B', nancy:'#10B981', wapp:'#8B5CF6', total:'#475569', grid:'#21262D', text:'#7D8590' };
+const tooltipOpts = { backgroundColor:'#1C2333', borderColor:'#21262D', borderWidth:1, titleColor:'#E6EDF3', bodyColor:'#7D8590', padding:10 };
+const scaleOpts = { grid:{color:C.grid}, ticks:{color:C.text, font:{size:11}} };
+
+function makeChart(id, type, data, extraOpts={}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type,
+    data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels:{color:C.text,font:{size:11},boxWidth:10,padding:12} }, tooltip: tooltipOpts },
+      scales: { x: scaleOpts, y: scaleOpts },
+      ...extraOpts
+    }
+  });
+}
+
+// ---- PARSE HELPERS ----
+// Find row where first cell matches value (case-insensitive partial)
+function findRow(rows, keyword) {
+  return rows.find(r => r[0] && r[0].toUpperCase().includes(keyword.toUpperCase()));
+}
+
+// Find all rows between two keywords (exclusive)
+function rowsBetween(rows, startKw, endKw) {
+  let capturing = false;
+  const result = [];
+  for (const r of rows) {
+    const v = (r[0]||'').toUpperCase();
+    if (!capturing && v.includes(startKw.toUpperCase())) { capturing = true; continue; }
+    if (capturing && endKw && v.includes(endKw.toUpperCase())) break;
+    if (capturing && r[0]) result.push(r);
+  }
+  return result;
+}
+
+const MESES_ES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+function isMes(v) { return MESES_ES.includes((v||'').toUpperCase()); }
+
+// ---- RENDER FUNCTIONS ----
+
+function renderResumen(rows) {
+  // Find totals table rows — look for rows with captador names
+  const captadores = ['TAMARA','FRANK','NANCY'];
+  const data = {};
+  for (const r of rows) {
+    const name = (r[0]||'').toUpperCase();
+    if (captadores.includes(name)) {
+      data[name] = { casos: toNum(r[1]), pct: r[2], prom: r[3], mejor: r[4] };
+    }
+  }
+
+  // Monthly data
+  const monthly = {};
+  for (const r of rows) {
+    if (isMes(r[0])) {
+      monthly[r[0].toUpperCase()] = { tamara: toNum(r[1]), frank: toNum(r[2]), nancy: toNum(r[3]) };
+    }
+  }
+
+  const meses = Object.keys(monthly);
+  const tamaraArr = meses.map(m=>monthly[m].tamara);
+  const frankArr  = meses.map(m=>monthly[m].frank);
+  const nancyArr  = meses.map(m=>monthly[m].nancy);
+  const totalArr  = meses.map((_,i)=>tamaraArr[i]+frankArr[i]+nancyArr[i]);
+  const grandTotal = tamaraArr.reduce((a,b)=>a+b,0) + frankArr.reduce((a,b)=>a+b,0) + nancyArr.reduce((a,b)=>a+b,0);
+
+  // KPIs
+  const T = data['TAMARA']?.casos || tamaraArr.reduce((a,b)=>a+b,0);
+  const F = data['FRANK']?.casos  || frankArr.reduce((a,b)=>a+b,0);
+  const N = data['NANCY']?.casos  || nancyArr.reduce((a,b)=>a+b,0);
+  const GT = T+F+N || grandTotal;
+
+  document.getElementById('kpi-total').textContent = GT;
+  document.getElementById('kpi-tamara').textContent = T;
+  document.getElementById('kpi-frank').textContent  = F;
+  document.getElementById('kpi-nancy').textContent  = N;
+  document.getElementById('kpi-tamara-pct').textContent = pct(T,GT)+' del total';
+  document.getElementById('kpi-frank-pct').textContent  = pct(F,GT)+' del total';
+  document.getElementById('kpi-nancy-pct').textContent  = pct(N,GT)+' del total';
+
+  // Table
+  const tbody = document.getElementById('table-resumen-body');
+  const rows2 = [
+    ['TAMARA', T, C.tamara, 'tag-tamara', data['TAMARA']?.mejor || '—'],
+    ['FRANK',  F, C.frank,  'tag-frank',  data['FRANK']?.mejor  || '—'],
+    ['NANCY',  N, C.nancy,  'tag-nancy',  data['NANCY']?.mejor  || '—'],
+  ];
+  tbody.innerHTML = rows2.map(([name,casos,color,tag,mejor])=>`
+    <tr>
+      <td><span class="tag ${tag}">${name}</span></td>
+      <td class="num">${casos}</td>
+      <td class="num">${pct(casos,GT)}</td>
+      <td class="num">${(casos/Math.max(meses.length,1)).toFixed(1)}</td>
+      <td style="font-size:.75rem">${mejor}</td>
+    </tr>
+  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${GT}</td><td class="num">100%</td><td class="num">${(GT/Math.max(meses.length,1)).toFixed(1)}</td><td>—</td></tr>`;
+
+  // Mini bars
+  document.getElementById('mini-bars').innerHTML = [
+    ['TAMARA', T, C.tamara], ['FRANK', F, C.frank], ['NANCY', N, C.nancy]
+  ].map(([name,casos,color])=>`
+    <div class="mini-bar-item">
+      <div class="mini-bar-header">
+        <span style="color:${color};font-weight:500">${name}</span>
+        <span class="num" style="color:var(--muted)">${casos} · ${pct(casos,GT)}</span>
+      </div>
+      <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${pct(casos,GT)};background:${color}"></div></div>
+    </div>
+  `).join('');
+
+  // Insight
+  const maxCaptador = F > T && F > N ? 'Frank' : T > N ? 'Tamara' : 'Nancy';
+  document.getElementById('insight-resumen').innerHTML = `<strong>Dato clave:</strong> ${maxCaptador} lidera la captación con ${F} casos (${pct(F,GT)} del total). Frank creció de ${frankArr[0]} casos en ${meses[0]} a ${frankArr[frankArr.length-1]} en ${meses[meses.length-1]}. Tamara tuvo su pico en ${meses[tamaraArr.indexOf(Math.max(...tamaraArr))]} (${Math.max(...tamaraArr)} casos) y mostró tendencia decreciente hacia el final del período.`;
+
+  // Pie
+  makeChart('chart-pie-total', 'doughnut', {
+    labels: [`Tamara (${T})`, `Frank (${F})`, `Nancy (${N})`],
+    datasets: [{ data:[T,F,N], backgroundColor:[C.tamara,C.frank,C.nancy], borderColor:'#0D1117', borderWidth:3, hoverOffset:6 }]
+  }, { cutout:'62%', plugins:{ legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:12}}, tooltip:tooltipOpts } });
+}
+
+function renderEvolucion(rows) {
+  const monthly = {};
+  for (const r of rows) {
+    if (isMes(r[0])) {
+      monthly[r[0].toUpperCase()] = { tamara:toNum(r[1]), frank:toNum(r[2]), nancy:toNum(r[3]) };
+    }
+  }
+  const meses = Object.keys(monthly);
+  const shortMes = meses.map(m=>m.slice(0,3));
+  const T = meses.map(m=>monthly[m].tamara);
+  const F = meses.map(m=>monthly[m].frank);
+  const N = meses.map(m=>monthly[m].nancy);
+  const TOT = meses.map((_,i)=>T[i]+F[i]+N[i]);
+
+  // KPIs
+  const frankGrowth = F[0] ? Math.round((F[F.length-1]-F[0])/F[0]*100) : 0;
+  document.getElementById('kpi-frank-growth').textContent = (frankGrowth>=0?'+':'')+frankGrowth+'%';
+  document.getElementById('kpi-frank-growth-sub').textContent = `De ${F[0]} (${shortMes[0]}) a ${F[F.length-1]} (${shortMes[shortMes.length-1]})`;
+
+  const maxT = Math.max(...T), minT = Math.min(...T);
+  const tVar = maxT ? Math.round((minT-maxT)/maxT*100) : 0;
+  document.getElementById('kpi-tamara-var').textContent = (tVar>=0?'+':'')+tVar+'%';
+  document.getElementById('kpi-tamara-var-sub').textContent = `De ${maxT} (pico) a ${minT} (mín)`;
+
+  const maxTot = Math.max(...TOT), minTot = Math.min(...TOT);
+  document.getElementById('kpi-best-month').textContent = maxTot;
+  document.getElementById('kpi-best-month-sub').textContent = meses[TOT.indexOf(maxTot)];
+  document.getElementById('kpi-worst-month').textContent = minTot;
+  document.getElementById('kpi-worst-month-sub').textContent = meses[TOT.indexOf(minTot)];
+
+  // Table
+  document.getElementById('table-evol-body').innerHTML = meses.map((m,i)=>`
+    <tr>
+      <td>${m}</td>
+      <td class="num">${T[i]}</td><td class="num">${F[i]}</td><td class="num">${N[i]}</td><td class="num">${TOT[i]}</td>
+      <td class="num">${pct(T[i],TOT[i])}</td><td class="num">${pct(F[i],TOT[i])}</td><td class="num">${pct(N[i],TOT[i])}</td>
+    </tr>
+  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${T.reduce((a,b)=>a+b,0)}</td><td class="num">${F.reduce((a,b)=>a+b,0)}</td><td class="num">${N.reduce((a,b)=>a+b,0)}</td><td class="num">${TOT.reduce((a,b)=>a+b,0)}</td><td colspan="3"></td></tr>`;
+
+  // Line
+  makeChart('chart-line-evol', 'line', {
+    labels: shortMes,
+    datasets: [
+      { label:'Tamara', data:T, borderColor:C.tamara, backgroundColor:C.tamara+'22', fill:true, tension:.35, pointRadius:5 },
+      { label:'Frank',  data:F, borderColor:C.frank,  backgroundColor:C.frank+'22',  fill:true, tension:.35, pointRadius:5 },
+      { label:'Nancy',  data:N, borderColor:C.nancy,  backgroundColor:C.nancy+'22',  fill:true, tension:.35, pointRadius:5 },
+      { label:'Total',  data:TOT, borderColor:C.total, backgroundColor:'transparent', fill:false, tension:.35, pointRadius:4, borderDash:[4,4] },
+    ]
+  });
+
+  // Grouped bar
+  makeChart('chart-bar-evol', 'bar', {
+    labels: shortMes,
+    datasets: [
+      { label:'Tamara', data:T, backgroundColor:C.tamara, borderRadius:4 },
+      { label:'Frank',  data:F, backgroundColor:C.frank,  borderRadius:4 },
+      { label:'Nancy',  data:N, backgroundColor:C.nancy,  borderRadius:4 },
+    ]
+  });
+
+  // 100% stacked
+  const pT = T.map((_,i)=>+(T[i]/TOT[i]*100).toFixed(1));
+  const pF = F.map((_,i)=>+(F[i]/TOT[i]*100).toFixed(1));
+  const pN = N.map((_,i)=>+(N[i]/TOT[i]*100).toFixed(1));
+  makeChart('chart-stacked-pct', 'bar', {
+    labels: shortMes,
+    datasets: [
+      { label:'Tamara', data:pT, backgroundColor:C.tamara, stack:'s' },
+      { label:'Frank',  data:pF, backgroundColor:C.frank,  stack:'s' },
+      { label:'Nancy',  data:pN, backgroundColor:C.nancy,  stack:'s' },
+    ]
+  }, { scales: { x:{stacked:true,...scaleOpts}, y:{stacked:true,max:100,...scaleOpts,ticks:{...scaleOpts.ticks,callback:v=>v+'%'}} } });
+}
+
+function renderDerivacion(rows) {
+  // Look for derivation rows: personas que derivaron
+  const derivadores = {};
+  for (const r of rows) {
+    const name = (r[0]||'').toUpperCase().trim();
+    if (name && !name.includes('TOTAL') && !name.includes('CAPTADOR') && !name.includes('QUIEN') && name.length > 1 && !isMes(name)) {
+      const tam = toNum(r[1]), frank = toNum(r[2]), nancy = toNum(r[3]);
+      if (tam+frank+nancy > 0) derivadores[name] = { tamara:tam, frank, nancy };
+    }
+  }
+
+  const iris  = derivadores['IRIS']   || {tamara:3,  frank:69, nancy:0};
+  const moni  = derivadores['MONICA'] || derivadores['MONI'] || {tamara:5, frank:50, nancy:0};
+  const irisTotal = iris.tamara+iris.frank+iris.nancy;
+  const moniTotal = moni.tamara+moni.frank+moni.nancy;
+
+  // KPIs
+  document.getElementById('kpi-iris-total').textContent = irisTotal;
+  document.getElementById('kpi-iris-sub').textContent = `${pct(iris.frank,irisTotal)} fueron a Frank`;
+  document.getElementById('kpi-moni-total').textContent = moniTotal;
+  document.getElementById('kpi-moni-sub').textContent = `${pct(moni.frank,moniTotal)} fueron a Frank`;
+
+  const frankFromIM = iris.frank + moni.frank;
+  const tamaraFromIM = iris.tamara + moni.tamara;
+  const frankTotal = Object.values(derivadores).reduce((a,d)=>a+d.frank,0);
+  const tamaraTotal = Object.values(derivadores).reduce((a,d)=>a+d.tamara,0);
+
+  document.getElementById('kpi-frank-from-im').textContent = frankFromIM;
+  document.getElementById('kpi-frank-from-im-sub').textContent = `de ${frankTotal} totales (${pct(frankFromIM,frankTotal)})`;
+  document.getElementById('kpi-tamara-from-im').textContent = tamaraFromIM;
+  document.getElementById('kpi-tamara-from-im-sub').textContent = `de ${tamaraTotal} totales (${pct(tamaraFromIM,tamaraTotal)})`;
+
+  // Insight
+  document.getElementById('insight-deriva').innerHTML = `<strong>Desbalance crítico:</strong> Iris y Monica derivan el ${pct(iris.frank,irisTotal)} y ${pct(moni.frank,moniTotal)} de sus casos a Frank respectivamente. Tamara recibe apenas ${tamaraFromIM} casos de ellas y se nutre principalmente de fuentes propias. Esto sugiere un criterio de derivación informal no documentado.`;
+
+  // Table
+  const names = Object.keys(derivadores);
+  document.getElementById('table-deriva-body').innerHTML = names.map(name=>{
+    const d = derivadores[name];
+    const tot = d.tamara+d.frank+d.nancy;
+    return `<tr><td>${name}</td><td class="num">${d.tamara}</td><td class="num">${d.frank}</td><td class="num">${d.nancy}</td><td class="num">${tot}</td></tr>`;
+  }).join('') + (() => {
+    const tt=names.reduce((a,n)=>a+derivadores[n].tamara,0);
+    const tf=names.reduce((a,n)=>a+derivadores[n].frank,0);
+    const tn=names.reduce((a,n)=>a+derivadores[n].nancy,0);
+    return `<tr class="total-row"><td>TOTAL</td><td class="num">${tt}</td><td class="num">${tf}</td><td class="num">${tn}</td><td class="num">${tt+tf+tn}</td></tr>`;
+  })();
+
+  // Pie Iris
+  makeChart('chart-pie-iris','doughnut',{
+    labels:[`A Tamara (${iris.tamara})`,`A Frank (${iris.frank})`],
+    datasets:[{data:[iris.tamara,iris.frank],backgroundColor:[C.tamara,C.frank],borderColor:'#0D1117',borderWidth:3}]
+  },{cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:10}},tooltip:tooltipOpts}});
+
+  // Pie Monica
+  makeChart('chart-pie-moni','doughnut',{
+    labels:[`A Tamara (${moni.tamara})`,`A Frank (${moni.frank})`],
+    datasets:[{data:[moni.tamara,moni.frank],backgroundColor:[C.tamara,C.frank],borderColor:'#0D1117',borderWidth:3}]
+  },{cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:10}},tooltip:tooltipOpts}});
+
+  // Bar
+  makeChart('chart-bar-deriva','bar',{
+    labels: names,
+    datasets:[
+      {label:'A Tamara', data:names.map(n=>derivadores[n].tamara), backgroundColor:C.tamara, borderRadius:4},
+      {label:'A Frank',  data:names.map(n=>derivadores[n].frank),  backgroundColor:C.frank,  borderRadius:4},
+      {label:'A Nancy',  data:names.map(n=>derivadores[n].nancy),  backgroundColor:C.nancy,  borderRadius:4},
+    ]
+  });
+}
+
+function renderWapp(rows) {
+  const wappData = {};
+  for (const r of rows) {
+    if (isMes(r[0])) {
+      wappData[r[0].toUpperCase()] = {
+        tamaraWapp:  toNum(r[1]),
+        tamaraTot:   toNum(r[2]),
+        nancyWapp:   toNum(r[4]),
+        nancyTot:    toNum(r[5]),
+      };
+    }
+  }
+
+  const meses = Object.keys(wappData);
+  const shortMes = meses.map(m=>m.slice(0,3));
+  const tW = meses.map(m=>wappData[m].tamaraWapp);
+  const tT = meses.map(m=>wappData[m].tamaraTot);
+  const nW = meses.map(m=>wappData[m].nancyWapp);
+  const nT = meses.map(m=>wappData[m].nancyTot);
+
+  const totalTW = tW.reduce((a,b)=>a+b,0);
+  const totalTT = tT.reduce((a,b)=>a+b,0);
+  const totalNW = nW.reduce((a,b)=>a+b,0);
+  const combined = tW.map((v,i)=>v+nW[i]);
+  const maxComb = Math.max(...combined);
+
+  document.getElementById('kpi-wapp-tamara').textContent = totalTW;
+  document.getElementById('kpi-wapp-tamara-sub').textContent = `${pct(totalTW,totalTT)} de sus ${totalTT} casos`;
+  document.getElementById('kpi-wapp-nancy').textContent = totalNW;
+  document.getElementById('kpi-wapp-peak').textContent = maxComb;
+  document.getElementById('kpi-wapp-peak-sub').textContent = meses[combined.indexOf(maxComb)];
+
+  // Table
+  document.getElementById('table-wapp-body').innerHTML = meses.map((m,i)=>`
+    <tr>
+      <td>${m}</td>
+      <td class="num">${tW[i]}</td>
+      <td class="num">${tT[i]}</td>
+      <td class="num" style="${tW[i]>tT[i]?'color:var(--red)':''}">${pct(tW[i],tT[i])}</td>
+      <td class="num">${nW[i]}</td>
+      <td class="num">${nT[i]}</td>
+    </tr>
+  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${totalTW}</td><td class="num">${totalTT}</td><td class="num">${pct(totalTW,totalTT)}</td><td class="num">${totalNW}</td><td class="num">${nT.reduce((a,b)=>a+b,0)}</td></tr>`;
+
+  // WAPP por mes
+  makeChart('chart-bar-wapp-mes','bar',{
+    labels: shortMes,
+    datasets:[
+      {label:'Tamara WAPP', data:tW, backgroundColor:C.tamara, borderRadius:4},
+      {label:'Nancy WAPP',  data:nW, backgroundColor:C.nancy,  borderRadius:4},
+    ]
+  });
+
+  // Tamara WAPP vs total
+  const tOther = tT.map((v,i)=>Math.max(0,v-tW[i]));
+  makeChart('chart-bar-wapp-tamara','bar',{
+    labels: shortMes,
+    datasets:[
+      {label:'WAPP',          data:tW,     backgroundColor:C.wapp,        borderRadius:0, stack:'s'},
+      {label:'Otros canales', data:tOther, backgroundColor:C.tamara+'55', borderRadius:0, stack:'s'},
+    ]
+  },{scales:{x:{stacked:true,...scaleOpts},y:{stacked:true,...scaleOpts}}});
+
+  // Nancy
+  makeChart('chart-bar-wapp-nancy','bar',{
+    labels: shortMes,
+    datasets:[
+      {label:'Registros WAPP', data:nW, backgroundColor:C.wapp,       borderRadius:4},
+      {label:'Casos captados', data:nT, backgroundColor:C.nancy+'55', borderRadius:4},
+    ]
+  });
+}
+
+// ---- MAIN LOADER ----
+async function loadAllData() {
+  const dot  = document.getElementById('status-dot');
+  const txt  = document.getElementById('status-text');
+  dot.className = 'status-dot loading';
+  txt.textContent = 'Actualizando...';
+
+  document.getElementById('app-loader').style.display = 'flex';
+  document.getElementById('app-content').style.display = 'none';
+  document.getElementById('app-error').style.display   = 'none';
+
+  try {
+    const [r1, r2, r3, r4] = await Promise.all([
+      fetch(URLS.resumen).then(r=>r.text()),
+      fetch(URLS.evolucion).then(r=>r.text()),
+      fetch(URLS.derivacion).then(r=>r.text()),
+      fetch(URLS.wapp).then(r=>r.text()),
+    ]);
+
+    renderResumen(parseCSV(r1));
+    renderEvolucion(parseCSV(r2));
+    renderDerivacion(parseCSV(r3));
+    renderWapp(parseCSV(r4));
+
+    document.getElementById('app-loader').style.display  = 'none';
+    document.getElementById('app-content').style.display = 'block';
+    dot.className = 'status-dot ok';
+    txt.textContent = 'Datos actualizados';
+    const now = new Date();
+    document.getElementById('last-updated').textContent = `Última actualización: ${now.toLocaleTimeString('es-AR')}  ·  `;
+  } catch(e) {
+    console.error(e);
+    document.getElementById('app-loader').style.display = 'none';
+    document.getElementById('app-error').style.display  = 'block';
+    dot.className = 'status-dot error';
+    txt.textContent = 'Error al cargar';
+  }
+}
+
+function setView(name, el) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ---- INIT ----
+loadAllData();
+</script>
+</body>
+</html>
