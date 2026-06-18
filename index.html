@@ -1,803 +1,933 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
+<!-- saved from url=(0059)file:///Users/ijaeger/Downloads/dashboard_captacion_v3.html -->
+<html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Captación — Live</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>Dashboard Captación</title>
+<script src="./index_files/chart.umd.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg:       #0D1117;
-    --surface:  #161B22;
-    --surface2: #1C2333;
-    --border:   #21262D;
-    --text:     #E6EDF3;
-    --muted:    #7D8590;
-    --tamara:   #3B82F6;
-    --frank:    #F59E0B;
-    --nancy:    #10B981;
-    --wapp:     #8B5CF6;
-    --accent:   #3B82F6;
-    --red:      #F85149;
-  }
-  html { font-size: 14px; }
-  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif; line-height: 1.5; min-height: 100vh; padding-bottom: 3rem; }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1117;--s1:#161B22;--s2:#1C2333;--bd:#21262D;
+  --tx:#E6EDF3;--mu:#7D8590;
+  --na:#10B981;--ta:#3B82F6;--fr:#F59E0B;
+  --wp:#8B5CF6;--ls:#EC4899;
+  --gi:#10B981;--gs:#F85149;--ge:#60A5FA;--ga:#6B7280;--gr:#FB923C;--gk:#FBBF24;
+  --ac:#3B82F6;--red:#F85149;
+}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;padding-bottom:4rem}
 
-  /* HEADER */
-  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
-  .header-left { display: flex; align-items: center; gap: 1rem; }
-  .logo { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; }
-  .header-title { font-size: 1rem; font-weight: 600; }
-  .header-sub { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
-  .header-right { display: flex; align-items: center; gap: 10px; }
-  .period-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-family: monospace; color: var(--muted); }
-  .refresh-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 0.75rem; color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s; }
-  .refresh-btn:hover { color: var(--text); border-color: var(--accent); }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 4px; transition: background .3s; }
-  .status-dot.ok { background: #10B981; }
-  .status-dot.loading { background: var(--frank); animation: pulse 1s infinite; }
-  .status-dot.error { background: var(--red); }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+/* HEADER */
+.hdr{background:var(--s1);border-bottom:1px solid var(--bd);padding:.9rem 1.75rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:99;gap:.75rem;flex-wrap:wrap}
+.hl{display:flex;align-items:center;gap:.7rem}
+.logo{width:32px;height:32px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:14px;flex-shrink:0}
+.htitle{font-size:.9rem;font-weight:600}
+.hsub{font-size:.68rem;color:var(--mu);margin-top:1px}
+.hr{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.badge{background:var(--s2);border:1px solid var(--bd);border-radius:5px;padding:3px 9px;font-size:.68rem;font-family:monospace;color:var(--mu)}
 
-  /* NAV */
-  .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; gap: 0; }
-  .nav-tab { padding: .75rem 1.25rem; font-size: .8125rem; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; }
-  .nav-tab:hover { color: var(--text); }
-  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+/* NAV */
+.nav{background:var(--s1);border-bottom:1px solid var(--bd);padding:0 1.75rem;display:flex;overflow-x:auto}
+.nav::-webkit-scrollbar{height:0}
+.ntab{padding:.6rem 1rem;font-size:.78rem;font-weight:500;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s;user-select:none}
+.ntab:hover{color:var(--tx)}
+.ntab.active{color:var(--ac);border-bottom-color:var(--ac)}
 
-  /* LOADER */
-  .loader { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 16px; }
-  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .loader-text { font-size: .875rem; color: var(--muted); }
+/* MAIN */
+.main{padding:1.4rem 1.75rem;max-width:1400px}
+.view{display:none}.view.active{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin-bottom:.875rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.875rem;margin-bottom:.875rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.875rem;margin-bottom:.875rem}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:.875rem;margin-bottom:.875rem}
+.g12{display:grid;grid-template-columns:1fr 2fr;gap:.875rem;margin-bottom:.875rem}
 
-  /* ERROR */
-  .error-box { background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.3); border-radius: 10px; padding: 1.5rem; margin: 2rem; text-align: center; }
-  .error-box h3 { color: var(--red); margin-bottom: 8px; }
-  .error-box p { color: var(--muted); font-size: .875rem; line-height: 1.6; }
+/* KPI */
+.kr{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.8rem;margin-bottom:1.1rem}
+.kpi{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:.9rem 1rem;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:var(--kc,var(--ac));border-radius:10px 10px 0 0}
+.kl{font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin-bottom:4px}
+.kv{font-size:1.75rem;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:3px}
+.ks{font-size:.68rem;color:var(--mu)}
+.kb{display:inline-block;font-size:.65rem;font-weight:500;padding:1px 6px;border-radius:20px;margin-top:3px}
+.bup{background:rgba(16,185,129,.13);color:var(--gi)}
+.bdn{background:rgba(248,81,73,.13);color:var(--red)}
+.bnu{background:rgba(125,133,144,.11);color:var(--mu)}
+.bwp{background:rgba(139,92,246,.13);color:var(--wp)}
 
-  /* MAIN */
-  .main { padding: 1.75rem 2rem; max-width: 1400px; }
-  .view { display: none; }
-  .view.active { display: block; }
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:1.1rem 1.2rem;margin-bottom:.875rem}
+.ct{font-size:.7rem;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.9rem;display:flex;align-items:center;gap:6px}
+.cd{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--ac));flex-shrink:0}
+.cw{position:relative}
+.h160{height:160px}.h200{height:200px}.h240{height:240px}.h280{height:280px}.h320{height:320px}
 
-  /* KPI */
-  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; position: relative; overflow: hidden; }
-  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-color, var(--accent)); border-radius: 10px 10px 0 0; }
-  .kpi-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
-  .kpi-value { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; margin-bottom: 4px; }
-  .kpi-sub { font-size: .75rem; color: var(--muted); }
-  .kpi-badge { display: inline-block; font-size: .7rem; font-weight: 500; padding: 2px 7px; border-radius: 20px; margin-top: 4px; }
-  .badge-up { background: rgba(16,185,129,.15); color: #10B981; }
-  .badge-down { background: rgba(248,81,73,.15); color: var(--red); }
-  .badge-neutral { background: rgba(125,133,144,.15); color: var(--muted); }
+/* TABLE */
+.dt{width:100%;border-collapse:collapse;font-size:.76rem}
+.dt th{text-align:left;padding:6px 9px;color:var(--mu);font-weight:500;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--bd);white-space:nowrap}
+.dt td{padding:7px 9px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--s2)}
+.dt .tr td{font-weight:600;background:var(--s2)}
+.num{font-family:monospace;font-size:.75rem}
 
-  /* GRID */
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
-  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+/* TAG */
+.tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:20px;font-size:.7rem;font-weight:500;white-space:nowrap}
+.tn{background:rgba(16,185,129,.15);color:var(--na)}
+.tt{background:rgba(59,130,246,.15);color:var(--ta)}
+.tf{background:rgba(245,158,11,.15);color:var(--fr)}
+.tw{background:rgba(139,92,246,.15);color:var(--wp)}
+.tl{background:rgba(236,72,153,.15);color:var(--ls)}
 
-  /* CARD */
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
-  .card-title { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 8px; }
-  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-color, var(--accent)); flex-shrink: 0; }
-  .chart-wrap { position: relative; height: 220px; }
-  .chart-wrap.tall { height: 280px; }
-  .chart-wrap.short { height: 170px; }
+/* PBAR */
+.pbar{display:flex;align-items:center;gap:6px}
+.ptrack{flex:1;height:5px;background:var(--s2);border-radius:3px;overflow:hidden;min-width:50px}
+.pfill{height:100%;border-radius:3px}
+.pval{font-size:.7rem;font-family:monospace;min-width:38px;text-align:right}
 
-  /* LEGEND */
-  .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .legend-item { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--muted); }
-  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:5px}
+.fstep{display:flex;align-items:center;gap:8px}
+.flabel{font-size:.64rem;color:var(--mu);width:82px;text-align:right;flex-shrink:0}
+.fwrap{flex:1}
+.ftrack{height:24px;background:var(--s2);border-radius:5px;overflow:hidden}
+.ffill{height:100%;border-radius:5px;display:flex;align-items:center;padding:0 8px;font-size:.7rem;font-weight:500;color:#fff;white-space:nowrap}
+.fnum{font-size:.7rem;font-family:monospace;width:28px;text-align:right;flex-shrink:0}
 
-  /* TABLE */
-  .data-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
-  .data-table th { text-align: left; padding: 8px 12px; color: var(--muted); font-weight: 500; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
-  .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
-  .data-table tr:last-child td { border-bottom: none; }
-  .data-table tr:hover td { background: var(--surface2); }
-  .data-table .num { font-family: monospace; font-size: .8rem; }
-  .data-table .total-row td { font-weight: 600; background: var(--surface2); }
+/* INSIGHT */
+.ins{background:var(--s2);border:1px solid var(--bd);border-left:3px solid var(--ac);border-radius:8px;padding:.75rem .9rem;font-size:.76rem;line-height:1.65;color:var(--mu);margin-bottom:.875rem}
+.ins strong{color:var(--tx)}
+.ins.warn{border-left-color:#F59E0B}
+.ins.good{border-left-color:var(--gi)}
+.ins.danger{border-left-color:var(--red)}
 
-  /* MINI BAR */
-  .mini-bar-wrap { display: flex; flex-direction: column; gap: 10px; margin-top: .5rem; }
-  .mini-bar-item .mini-bar-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: .75rem; }
-  .mini-bar-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
-  .mini-bar-fill { height: 100%; border-radius: 3px; }
+/* LEGEND */
+.leg{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem}
+.li{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--mu)}
+.ld{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 
-  /* INSIGHT */
-  .insight { background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: .9rem 1rem; font-size: .8rem; line-height: 1.6; color: var(--muted); margin-bottom: 1rem; }
-  .insight strong { color: var(--text); }
-  .insight.warn { border-left-color: #F59E0B; }
-  .insight.danger { border-left-color: var(--red); }
+/* SECTION LABEL */
+.sl{font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);margin:1rem 0 .6rem;display:flex;align-items:center;gap:7px}
+.sl::after{content:'';flex:1;height:1px;background:var(--bd)}
 
-  /* TAG */
-  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 20px; font-size: .75rem; font-weight: 500; }
-  .tag-tamara { background: rgba(59,130,246,.15); color: var(--tamara); }
-  .tag-frank  { background: rgba(245,158,11,.15);  color: var(--frank); }
-  .tag-nancy  { background: rgba(16,185,129,.15);  color: var(--nancy); }
+/* BIG COMPARISON */
+.big-comp{display:flex;gap:1rem;align-items:stretch;margin-bottom:.875rem}
+.bc-item{flex:1;background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.1rem;text-align:center}
+.bc-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin-bottom:6px}
+.bc-val{font-size:2.5rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.bc-sub{font-size:.72rem;color:var(--mu);margin-top:4px}
+.bc-vs{display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;color:var(--mu);padding:0 .5rem;flex-shrink:0}
 
-  .section-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 1.25rem 0 .75rem; display: flex; align-items: center; gap: 10px; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-  #last-updated { font-size: .7rem; color: var(--muted); }
+@media(max-width:700px){.g2,.g3,.g4,.g5,.g12{grid-template-columns:1fr}.main{padding:1rem}.hdr{padding:.75rem 1rem}}
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div class="header-left">
+<div class="hdr">
+  <div class="hl">
     <div class="logo">C</div>
     <div>
-      <div class="header-title">Dashboard de Captación</div>
-      <div class="header-sub">Estudio Jurídico · Datos en vivo desde Google Sheets</div>
+      <div class="htitle">Dashboard de Captación</div>
+      <div class="hsub">Estudio Jurídico · 01/01/2026 – 31/05/2026</div>
     </div>
   </div>
-  <div class="header-right">
-    <span id="last-updated"></span>
-    <span><span class="status-dot" id="status-dot"></span><span id="status-text" style="font-size:.75rem;color:var(--muted)">Cargando...</span></span>
-    <button class="refresh-btn" onclick="loadAllData()">↻ Actualizar</button>
-    <div class="period-badge">ENE – MAY</div>
+  <div class="hr">
+    <div class="badge">407 contactos totales</div>
+    <div class="badge">182 casos iniciados</div>
+    <div class="badge">44.7% conversión global</div>
   </div>
 </div>
 
 <div class="nav">
-  <div class="nav-tab active" onclick="setView('resumen',this)">Resumen general</div>
-  <div class="nav-tab" onclick="setView('evolucion',this)">Evolución mensual</div>
-  <div class="nav-tab" onclick="setView('derivacion',this)">Derivación</div>
-  <div class="nav-tab" onclick="setView('wapp',this)">Canal WAPP</div>
+  <div class="ntab" onclick="sv(&#39;resumen&#39;,this)">📊 Resumen</div>
+  <div class="ntab" onclick="sv(&#39;captadores&#39;,this)">👤 Captadores</div>
+  <div class="ntab" onclick="sv(&#39;conversion&#39;,this)">🎯 Conversión</div>
+  <div class="ntab" onclick="sv(&#39;canales&#39;,this)">📡 Canales</div>
+  <div class="ntab active" onclick="sv(&#39;embudo&#39;,this)">🔽 Embudo</div>
 </div>
 
-<div id="app-loader" class="loader">
-  <div class="spinner"></div>
-  <div class="loader-text">Conectando con Google Sheets...</div>
-</div>
-
-<div id="app-error" style="display:none">
-  <div class="error-box">
-    <h3>No se pudieron cargar los datos</h3>
-    <p>Verificá que la planilla esté publicada en Google Sheets (<strong>Archivo → Compartir → Publicar en la web</strong>) y que tengas conexión a internet.<br><br>
-    <button class="refresh-btn" style="margin-top:8px" onclick="loadAllData()">Reintentar</button></p>
-  </div>
-</div>
-
-<div id="app-content" style="display:none">
 <div class="main">
 
-  <!-- RESUMEN -->
-  <div id="view-resumen" class="view active">
-    <div class="kpi-row">
-      <div class="kpi" style="--kpi-color:var(--text)">
-        <div class="kpi-label">Total casos captados</div>
-        <div class="kpi-value" id="kpi-total">—</div>
-        <div class="kpi-sub">Período completo</div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--tamara)">
-        <div class="kpi-label">Tamara</div>
-        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara">—</div>
-        <div class="kpi-sub" id="kpi-tamara-pct">— del total</div>
-        <span class="kpi-badge badge-down">↓ tendencia baja</span>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--frank)">
-        <div class="kpi-label">Frank</div>
-        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank">—</div>
-        <div class="kpi-sub" id="kpi-frank-pct">— del total</div>
-        <span class="kpi-badge badge-up">↑ crecimiento sostenido</span>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--nancy)">
-        <div class="kpi-label">Nancy</div>
-        <div class="kpi-value" style="color:var(--nancy)" id="kpi-nancy">—</div>
-        <div class="kpi-sub" id="kpi-nancy-pct">— del total</div>
-        <span class="kpi-badge badge-neutral">~ irregular</span>
-      </div>
-    </div>
+<!-- ====================================================== RESUMEN -->
+<div id="view-resumen" class="view">
 
-    <div class="grid-12">
-      <div class="card">
-        <div class="card-title"><span class="dot"></span>Distribución por captador</div>
-        <div class="chart-wrap"><canvas id="chart-pie-total"></canvas></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Totales por captador</div>
-        <table class="data-table">
-          <thead><tr><th>Captador</th><th>Casos</th><th>% total</th><th>Prom/mes</th><th>Mejor mes</th></tr></thead>
-          <tbody id="table-resumen-body"></tbody>
-        </table>
-        <div class="section-label">Participación visual</div>
-        <div class="mini-bar-wrap" id="mini-bars"></div>
-      </div>
+  <div class="kr">
+    <div class="kpi" style="--kc:var(--tx)">
+      <div class="kl">Contactos totales</div>
+      <div class="kv">407</div>
+      <div class="ks">Nancy+Tamara+Frank</div>
     </div>
-
-    <div class="insight" id="insight-resumen"></div>
+    <div class="kpi" style="--kc:var(--gi)">
+      <div class="kl">Casos iniciados</div>
+      <div class="kv" style="color:var(--gi)">182</div>
+      <div class="ks">44.7% conversión global</div>
+      <span class="kb bup">↑ tasa global</span>
+    </div>
+    <div class="kpi" style="--kc:var(--red)">
+      <div class="kl">Sin respuesta</div>
+      <div class="kv" style="color:var(--red)">191</div>
+      <div class="ks">46.9% de los contactos</div>
+      <span class="kb bdn">↓ principal pérdida</span>
+    </div>
+    <div class="kpi" style="--kc:var(--ge)">
+      <div class="kl">Encaminados</div>
+      <div class="kv" style="color:var(--ge)">19</div>
+      <div class="ks">En proceso activo</div>
+    </div>
+    <div class="kpi" style="--kc:var(--wp)">
+      <div class="kl">Conv. WAPP</div>
+      <div class="kv" style="color:var(--wp)">~90%</div>
+      <div class="ks">vs ~13% listados</div>
+      <span class="kb bwp">7x más eficiente</span>
+    </div>
   </div>
 
-  <!-- EVOLUCIÓN -->
-  <div id="view-evolucion" class="view">
-    <div class="kpi-row">
-      <div class="kpi" style="--kpi-color:var(--frank)">
-        <div class="kpi-label">Crecimiento Frank</div>
-        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank-growth">—</div>
-        <div class="kpi-sub" id="kpi-frank-growth-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--tamara)">
-        <div class="kpi-label">Variación Tamara</div>
-        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara-var">—</div>
-        <div class="kpi-sub" id="kpi-tamara-var-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--text)">
-        <div class="kpi-label">Mejor mes global</div>
-        <div class="kpi-value" id="kpi-best-month">—</div>
-        <div class="kpi-sub" id="kpi-best-month-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--red)">
-        <div class="kpi-label">Peor mes global</div>
-        <div class="kpi-value" style="color:var(--red)" id="kpi-worst-month">—</div>
-        <div class="kpi-sub" id="kpi-worst-month-sub"></div>
-      </div>
-    </div>
+  <div class="ins good">
+    <strong>Síntesis ejecutiva:</strong> De 407 contactos trabajados entre Nancy, Tamara y Frank, se iniciaron 182 casos (44.7% global). El hallazgo más importante es la brecha entre canales: el canal WhatsApp (WAPP) convierte al 87–92%, mientras que el canal de listados telefónicos convierte al 10–16%. Nancy lidera en tasa de conversión total (72.3%), seguida de Tamara (43.9%) y Frank (16.4%). La mayor pérdida ocurre en el canal de listados: 191 contactos sin respuesta.
+  </div>
 
+  <div class="g2">
     <div class="card">
-      <div class="card-title"><span class="dot"></span>Evolución de casos — línea de tendencia</div>
-      <div class="legend">
-        <div class="legend-item"><div class="legend-dot" style="background:var(--tamara)"></div>Tamara</div>
-        <div class="legend-item"><div class="legend-dot" style="background:var(--frank)"></div>Frank</div>
-        <div class="legend-item"><div class="legend-dot" style="background:var(--nancy)"></div>Nancy</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#475569"></div>Total</div>
-      </div>
-      <div class="chart-wrap tall"><canvas id="chart-line-evol"></canvas></div>
+      <div class="ct"><span class="cd"></span>Iniciados por captador</div>
+      <div class="cw h200"><canvas id="c-ini-cap" width="1249" height="400" style="display: block; box-sizing: border-box; height: 200px; width: 624px;"></canvas></div>
     </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Casos por mes y captador</div>
-        <div class="chart-wrap"><canvas id="chart-bar-evol"></canvas></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Participación % mensual</div>
-        <div class="chart-wrap"><canvas id="chart-stacked-pct"></canvas></div>
-      </div>
-    </div>
-
     <div class="card">
-      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla de evolución mensual</div>
-      <table class="data-table">
-        <thead><tr><th>Mes</th><th>Tamara</th><th>Frank</th><th>Nancy</th><th>Total</th><th>% Tamara</th><th>% Frank</th><th>% Nancy</th></tr></thead>
-        <tbody id="table-evol-body"></tbody>
+      <div class="ct"><span class="cd" style="--dc:#aaa"></span>Estados globales — distribución</div>
+      <div class="cw h200"><canvas id="c-estados-global" width="1249" height="400" style="display: block; box-sizing: border-box; height: 200px; width: 624px;"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct"><span class="cd" style="--dc:#aaa"></span>Cuadro comparativo general</div>
+    <table class="dt">
+      <thead><tr><th>Captador</th><th>Contactos</th><th>Iniciados</th><th>Sin resp.</th><th>Encaminados</th><th>Archivados</th><th>Tasa conv.</th><th>Canal principal</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tn">NANCY</span></td><td class="num">130</td><td class="num" style="color:var(--gi)">94</td><td class="num" style="color:var(--red)">20</td><td class="num">11</td><td class="num">1</td><td id="cv-nancy-tot"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:72.3%;background:#10B981"></div></div><span class="pval" style="color:#10B981">72.3%</span></div></td><td style="font-size:.7rem">WAPP + Nancy</td></tr>
+        <tr><td><span class="tag tt">TAMARA</span></td><td class="num">155</td><td class="num" style="color:var(--gi)">68</td><td class="num" style="color:var(--red)">82</td><td class="num">1</td><td class="num">3</td><td id="cv-tamara-tot"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:43.9%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">43.9%</span></div></td><td style="font-size:.7rem">WAPP + Tamara</td></tr>
+        <tr><td><span class="tag tf">FRANK</span></td><td class="num">122</td><td class="num" style="color:var(--gi)">20</td><td class="num" style="color:var(--red)">89</td><td class="num">7</td><td class="num">5</td><td id="cv-frank-tot"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:16.4%;background:#F59E0B"></div></div><span class="pval" style="color:#F59E0B">16.4%</span></div></td><td style="font-size:.7rem">Iris + Moni</td></tr>
+        <tr class="tr"><td>TOTAL</td><td class="num">407</td><td class="num">182</td><td class="num">191</td><td class="num">19</td><td class="num">9</td><td id="cv-global-tot"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:44.7%;background:#aaa"></div></div><span class="pval" style="color:#aaa">44.7%</span></div></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ====================================================== CAPTADORES -->
+<div id="view-captadores" class="view">
+
+  <div class="g3">
+    <!-- NANCY -->
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--na)"></span>NANCY — 130 contactos</div>
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.68rem;color:var(--mu);margin-bottom:4px">Tasa de conversión total</div>
+        <div style="font-size:2rem;font-weight:700;color:var(--na)">72.3%</div>
+        <div style="font-size:.68rem;color:var(--mu)">94 iniciados de 130</div>
+      </div>
+      <div class="sl">Por fuente de derivación</div>
+      <table class="dt">
+        <thead><tr><th>Fuente</th><th>Cont.</th><th>Inic.</th><th>Conv.</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tw">WAPP</span></td><td class="num">67</td><td class="num">58</td><td id="nw1"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:86.6%;background:#8B5CF6"></div></div><span class="pval" style="color:#8B5CF6">86.6%</span></div></td></tr>
+          <tr><td><span class="tag tn">Nancy</span></td><td class="num">41</td><td class="num">32</td><td id="nw2"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:78.0%;background:#10B981"></div></div><span class="pval" style="color:#10B981">78.0%</span></div></td></tr>
+          <tr><td><span class="tag tt">Tamara</span></td><td class="num">3</td><td class="num">2</td><td id="nw3"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:66.7%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">66.7%</span></div></td></tr>
+          <tr><td><span class="tag tl">Iris</span></td><td class="num">12</td><td class="num">1</td><td id="nw4"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:8.3%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">8.3%</span></div></td></tr>
+          <tr><td><span class="tag tl">Moni</span></td><td class="num">7</td><td class="num">1</td><td id="nw5"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:14.3%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">14.3%</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TAMARA -->
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--ta)"></span>TAMARA — 155 contactos</div>
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.68rem;color:var(--mu);margin-bottom:4px">Tasa de conversión total</div>
+        <div style="font-size:2rem;font-weight:700;color:var(--ta)">43.9%</div>
+        <div style="font-size:.68rem;color:var(--mu)">68 iniciados de 155</div>
+      </div>
+      <div class="sl">Por fuente de derivación</div>
+      <table class="dt">
+        <thead><tr><th>Fuente</th><th>Cont.</th><th>Inic.</th><th>Conv.</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tw">WAPP</span></td><td class="num">26</td><td class="num">24</td><td id="tw1"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:92.3%;background:#8B5CF6"></div></div><span class="pval" style="color:#8B5CF6">92.3%</span></div></td></tr>
+          <tr><td><span class="tag tt">Tamara</span></td><td class="num">33</td><td class="num">29</td><td id="tw2"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:87.9%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">87.9%</span></div></td></tr>
+          <tr><td style="font-size:.72rem">Lucas</td><td class="num">8</td><td class="num">6</td><td id="tw3"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:75.0%;background:#14B8A6"></div></div><span class="pval" style="color:#14B8A6">75.0%</span></div></td></tr>
+          <tr><td><span class="tag tl">Iris</span></td><td class="num">42</td><td class="num">4</td><td id="tw4"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:9.5%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">9.5%</span></div></td></tr>
+          <tr><td><span class="tag tl">Moni</span></td><td class="num">46</td><td class="num">5</td><td id="tw5"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:10.9%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">10.9%</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- FRANK -->
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--fr)"></span>FRANK — 122 contactos</div>
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.68rem;color:var(--mu);margin-bottom:4px">Tasa de conversión total</div>
+        <div style="font-size:2rem;font-weight:700;color:var(--fr)">16.4%</div>
+        <div style="font-size:.68rem;color:var(--mu)">20 iniciados de 122</div>
+      </div>
+      <div class="sl">Por fuente de derivación</div>
+      <table class="dt">
+        <thead><tr><th>Fuente</th><th>Cont.</th><th>Inic.</th><th>Conv.</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tl">Iris</span></td><td class="num">73</td><td class="num">14</td><td id="fw1"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:19.2%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">19.2%</span></div></td></tr>
+          <tr><td><span class="tag tl">Moni</span></td><td class="num">49</td><td class="num">6</td><td id="fw2"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:12.2%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">12.2%</span></div></td></tr>
+          <tr><td colspan="4" style="font-size:.68rem;color:var(--mu);font-style:italic">Frank no recibe WAPP ni fuentes propias</td></tr>
+        </tbody>
       </table>
     </div>
   </div>
 
-  <!-- DERIVACIÓN -->
-  <div id="view-derivacion" class="view">
-    <div class="kpi-row">
-      <div class="kpi" style="--kpi-color:#4472C4">
-        <div class="kpi-label">Casos derivados por Iris</div>
-        <div class="kpi-value" id="kpi-iris-total">—</div>
-        <div class="kpi-sub" id="kpi-iris-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:#FF6600">
-        <div class="kpi-label">Casos derivados por Monica</div>
-        <div class="kpi-value" id="kpi-moni-total">—</div>
-        <div class="kpi-sub" id="kpi-moni-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--frank)">
-        <div class="kpi-label">Frank recibe de Iris/Monica</div>
-        <div class="kpi-value" style="color:var(--frank)" id="kpi-frank-from-im">—</div>
-        <div class="kpi-sub" id="kpi-frank-from-im-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--tamara)">
-        <div class="kpi-label">Tamara recibe de Iris/Monica</div>
-        <div class="kpi-value" style="color:var(--tamara)" id="kpi-tamara-from-im">—</div>
-        <div class="kpi-sub" id="kpi-tamara-from-im-sub"></div>
-      </div>
-    </div>
-
-    <div class="insight warn" id="insight-deriva"></div>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#4472C4"></span>Iris → destino de derivaciones</div>
-        <div class="chart-wrap short"><canvas id="chart-pie-iris"></canvas></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#FF6600"></span>Monica → destino de derivaciones</div>
-        <div class="chart-wrap short"><canvas id="chart-pie-moni"></canvas></div>
-      </div>
-    </div>
-
+  <div class="g2">
     <div class="card">
-      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Casos recibidos por captador según quien derivó</div>
-      <div class="chart-wrap"><canvas id="chart-bar-deriva"></canvas></div>
+      <div class="ct"><span class="cd" style="--dc:#aaa"></span>Contactos por captador y fuente</div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:var(--wp)"></div>WAPP</div>
+        <div class="li"><div class="ld" style="background:var(--ta)"></div>Tamara/propio</div>
+        <div class="li"><div class="ld" style="background:#14B8A6"></div>Lucas</div>
+        <div class="li"><div class="ld" style="background:var(--ls)"></div>Iris</div>
+        <div class="li"><div class="ld" style="background:#A78BFA"></div>Moni</div>
+      </div>
+      <div class="cw h240"><canvas id="c-fuentes-stk" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
     </div>
-
     <div class="card">
-      <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla completa de derivaciones</div>
-      <table class="data-table">
-        <thead><tr><th>Quien derivó</th><th>A Tamara</th><th>A Frank</th><th>A Nancy</th><th>Total</th></tr></thead>
-        <tbody id="table-deriva-body"></tbody>
-      </table>
+      <div class="ct"><span class="cd" style="--dc:#aaa"></span>Iniciados por captador y fuente</div>
+      <div class="cw h240"><canvas id="c-ini-fuente" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
     </div>
   </div>
 
-  <!-- WAPP -->
-  <div id="view-wapp" class="view">
-    <div class="kpi-row">
-      <div class="kpi" style="--kpi-color:var(--tamara)">
-        <div class="kpi-label">WAPP Tamara total</div>
-        <div class="kpi-value" style="color:var(--tamara)" id="kpi-wapp-tamara">—</div>
-        <div class="kpi-sub" id="kpi-wapp-tamara-sub"></div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--nancy)">
-        <div class="kpi-label">WAPP Nancy total</div>
-        <div class="kpi-value" style="color:var(--nancy)" id="kpi-wapp-nancy">—</div>
-        <div class="kpi-sub">⚠ supera sus casos captados</div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--frank)">
-        <div class="kpi-label">WAPP Frank</div>
-        <div class="kpi-value" style="color:var(--muted)">—</div>
-        <div class="kpi-sub">No registrado en archivo</div>
-      </div>
-      <div class="kpi" style="--kpi-color:var(--wapp)">
-        <div class="kpi-label">Pico WAPP combinado</div>
-        <div class="kpi-value" style="color:var(--wapp)" id="kpi-wapp-peak">—</div>
-        <div class="kpi-sub" id="kpi-wapp-peak-sub"></div>
-      </div>
-    </div>
+</div>
 
-    <div class="insight danger">
-      <strong>Anomalía en Nancy:</strong> el total de registros WAPP supera sus casos captados. El canal WAPP parece registrar contactos recibidos, no necesariamente casos convertidos. Requiere aclaración directa con Nancy.
-    </div>
+<!-- ====================================================== CONVERSIÓN -->
+<div id="view-conversion" class="view">
 
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:var(--wapp)"></span>WAPP por mes — Tamara vs Nancy</div>
-        <div class="chart-wrap"><canvas id="chart-bar-wapp-mes"></canvas></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:var(--tamara)"></span>Tamara: WAPP vs total captado</div>
-        <div class="chart-wrap"><canvas id="chart-bar-wapp-tamara"></canvas></div>
-      </div>
-    </div>
+  <div class="ins warn">
+    <strong>Hallazgo principal:</strong> El canal WAPP convierte entre 5 y 9 veces más que el canal de listados telefónicos. Tamara tiene la tasa WAPP más alta (92.3%), Nancy la sigue (86.6%). El canal de listados rinde entre 10% y 19% independientemente de quién haga el contacto.
+  </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:var(--nancy)"></span>Nancy: registros WAPP vs casos captados</div>
-        <div class="chart-wrap"><canvas id="chart-bar-wapp-nancy"></canvas></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span class="dot" style="--dot-color:#aaa"></span>Tabla WAPP mensual</div>
-        <table class="data-table">
-          <thead><tr><th>Mes</th><th>Tamara WAPP</th><th>Tamara total</th><th>% WAPP</th><th>Nancy WAPP</th><th>Nancy total</th></tr></thead>
-          <tbody id="table-wapp-body"></tbody>
-        </table>
-      </div>
+  <div class="big-comp">
+    <div class="bc-item" style="border-color:var(--wp)">
+      <div class="bc-lbl" style="color:var(--wp)">Conversión canal WAPP</div>
+      <div class="bc-val" style="color:var(--wp)">~90%</div>
+      <div class="bc-sub">Nancy 86.6% · Tamara 92.3%</div>
+    </div>
+    <div class="bc-vs">VS</div>
+    <div class="bc-item" style="border-color:var(--ls)">
+      <div class="bc-lbl" style="color:var(--ls)">Conversión canal listados</div>
+      <div class="bc-val" style="color:var(--ls)">~13%</div>
+      <div class="bc-sub">Iris 15% · Moni 11.8% · Seg.ctto 10–16%</div>
     </div>
   </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="cd"></span>Tasa de conversión por captador (total)</div>
+      <div class="cw h240"><canvas id="c-conv-bar" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--wp)"></span>WAPP vs Listados — comparación directa</div>
+      <div class="cw h240"><canvas id="c-conv-canal" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct"><span class="cd" style="--dc:#aaa"></span>Detalle de conversión por captador y fuente</div>
+    <table class="dt">
+      <thead><tr><th>Captador</th><th>Fuente</th><th>Contactos</th><th>Iniciados</th><th>Tasa</th><th>Visual</th></tr></thead>
+      <tbody id="tb-conv">
+    <tr>
+      <td><span class="tag tn">NANCY</span></td>
+      <td style="font-size:.72rem">WAPP</td>
+      <td class="num">67</td>
+      <td class="num" style="color:var(--gi)">58</td>
+      <td class="num" style="color:#8B5CF6">86.6%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:86.6%;background:#8B5CF6"></div></div><span class="pval" style="color:#8B5CF6">86.6%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tn">NANCY</span></td>
+      <td style="font-size:.72rem">Nancy</td>
+      <td class="num">41</td>
+      <td class="num" style="color:var(--gi)">32</td>
+      <td class="num" style="color:#10B981">78.0%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:78.0%;background:#10B981"></div></div><span class="pval" style="color:#10B981">78.0%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tn">NANCY</span></td>
+      <td style="font-size:.72rem">Tamara</td>
+      <td class="num">3</td>
+      <td class="num" style="color:var(--gi)">2</td>
+      <td class="num" style="color:#3B82F6">66.7%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:66.7%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">66.7%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tn">NANCY</span></td>
+      <td style="font-size:.72rem">Iris</td>
+      <td class="num">12</td>
+      <td class="num" style="color:var(--gi)">1</td>
+      <td class="num" style="color:#EC4899">8.3%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:8.3%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">8.3%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tn">NANCY</span></td>
+      <td style="font-size:.72rem">Moni</td>
+      <td class="num">7</td>
+      <td class="num" style="color:var(--gi)">1</td>
+      <td class="num" style="color:#A78BFA">14.3%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:14.3%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">14.3%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tt">TAMARA</span></td>
+      <td style="font-size:.72rem">WAPP</td>
+      <td class="num">26</td>
+      <td class="num" style="color:var(--gi)">24</td>
+      <td class="num" style="color:#8B5CF6">92.3%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:92.3%;background:#8B5CF6"></div></div><span class="pval" style="color:#8B5CF6">92.3%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tt">TAMARA</span></td>
+      <td style="font-size:.72rem">Tamara</td>
+      <td class="num">33</td>
+      <td class="num" style="color:var(--gi)">29</td>
+      <td class="num" style="color:#3B82F6">87.9%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:87.9%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">87.9%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tt">TAMARA</span></td>
+      <td style="font-size:.72rem">Lucas</td>
+      <td class="num">8</td>
+      <td class="num" style="color:var(--gi)">6</td>
+      <td class="num" style="color:#14B8A6">75.0%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:75.0%;background:#14B8A6"></div></div><span class="pval" style="color:#14B8A6">75.0%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tt">TAMARA</span></td>
+      <td style="font-size:.72rem">Iris</td>
+      <td class="num">42</td>
+      <td class="num" style="color:var(--gi)">4</td>
+      <td class="num" style="color:#EC4899">9.5%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:9.5%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">9.5%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tt">TAMARA</span></td>
+      <td style="font-size:.72rem">Moni</td>
+      <td class="num">46</td>
+      <td class="num" style="color:var(--gi)">5</td>
+      <td class="num" style="color:#A78BFA">10.9%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:10.9%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">10.9%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tf">FRANK</span></td>
+      <td style="font-size:.72rem">Iris</td>
+      <td class="num">73</td>
+      <td class="num" style="color:var(--gi)">14</td>
+      <td class="num" style="color:#EC4899">19.2%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:19.2%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">19.2%</span></div></td>
+    </tr>
+    <tr>
+      <td><span class="tag tf">FRANK</span></td>
+      <td style="font-size:.72rem">Moni</td>
+      <td class="num">49</td>
+      <td class="num" style="color:var(--gi)">6</td>
+      <td class="num" style="color:#A78BFA">12.2%</td>
+      <td style="min-width:120px"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:12.2%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">12.2%</span></div></td>
+    </tr></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ====================================================== CANALES -->
+<div id="view-canales" class="view">
+
+  <div class="g4">
+    <div class="kpi" style="--kc:var(--wp)">
+      <div class="kl">Contactos WAPP</div>
+      <div class="kv" style="color:var(--wp)">93</div>
+      <div class="ks">Nancy 67 · Tamara 26</div>
+      <span class="kb bwp">86–92% conv.</span>
+    </div>
+    <div class="kpi" style="--kc:var(--gi)">
+      <div class="kl">Iniciados WAPP</div>
+      <div class="kv" style="color:var(--gi)">82</div>
+      <div class="ks">de 93 contactos (88.2%)</div>
+      <span class="kb bup">↑ canal líder</span>
+    </div>
+    <div class="kpi" style="--kc:var(--ls)">
+      <div class="kl">Contactos listados</div>
+      <div class="kv" style="color:var(--ls)">314</div>
+      <div class="ks">Iris 127 · Moni 102 · 2do ctto 85</div>
+    </div>
+    <div class="kpi" style="--kc:var(--red)">
+      <div class="kl">Iniciados listados</div>
+      <div class="kv" style="color:var(--red)">62</div>
+      <div class="ks">de 314 contactos (19.7%)</div>
+      <span class="kb bdn">↓ canal ineficiente</span>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--wp)"></span>Volumen de contactos por canal y agente</div>
+      <div class="cw h240"><canvas id="c-canal-vol" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--gi)"></span>Iniciados por canal y agente</div>
+      <div class="cw h240"><canvas id="c-canal-ini" height="480" style="display: block; box-sizing: border-box; height: 240px; width: 624px;" width="1249"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct"><span class="cd" style="--dc:#aaa"></span>Flujo completo del proceso de captación</div>
+    <table class="dt">
+      <thead><tr><th>Etapa</th><th>Agente</th><th>Canal</th><th>Contactos</th><th>Iniciados</th><th>Tasa</th><th>Visual</th></tr></thead>
+      <tbody>
+        <tr><td style="font-size:.7rem;color:var(--mu)">1er contacto</td><td><b>IRIS</b></td><td><span class="tag tl">Listados</span></td><td class="num">127</td><td class="num">19</td><td id="cf1"><span style="color:#EC4899;font-family:monospace;font-size:.75rem">15.0%</span></td><td id="cfb1"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:15.0%;background:#EC4899"></div></div><span class="pval" style="color:#EC4899">15.0%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">1er contacto</td><td><b>MONI</b></td><td><span class="tag tl">Listados</span></td><td class="num">102</td><td class="num">12</td><td id="cf2"><span style="color:#A78BFA;font-family:monospace;font-size:.75rem">11.8%</span></td><td id="cfb2"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:11.8%;background:#A78BFA"></div></div><span class="pval" style="color:#A78BFA">11.8%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">2do contacto</td><td><b>FRANK</b></td><td><span class="tag tl">Listados</span></td><td class="num">122</td><td class="num">20</td><td id="cf3"><span style="color:#F59E0B;font-family:monospace;font-size:.75rem">16.4%</span></td><td id="cfb3"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:16.4%;background:#F59E0B"></div></div><span class="pval" style="color:#F59E0B">16.4%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">2do contacto</td><td><b>TAMARA</b></td><td><span class="tag tl">Listados</span></td><td class="num">88</td><td class="num">9</td><td id="cf4"><span style="color:#3B82F6;font-family:monospace;font-size:.75rem">10.2%</span></td><td id="cfb4"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:10.2%;background:#3B82F6"></div></div><span class="pval" style="color:#3B82F6">10.2%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">2do contacto</td><td><b>NANCY</b></td><td><span class="tag tl">Listados</span></td><td class="num">19</td><td class="num">2</td><td id="cf5"><span style="color:#10B981;font-family:monospace;font-size:.75rem">10.5%</span></td><td id="cfb5"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:10.5%;background:#10B981"></div></div><span class="pval" style="color:#10B981">10.5%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">2do contacto</td><td><b>NANCY</b></td><td><span class="tag tw">WAPP</span></td><td class="num">67</td><td class="num">58</td><td id="cf6"><span style="color:#8B5CF6;font-family:monospace;font-size:.75rem">86.6%</span></td><td id="cfb6"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:86.6%;background:#8B5CF6"></div></div><span class="pval" style="color:#8B5CF6">86.6%</span></div></td></tr>
+        <tr><td style="font-size:.7rem;color:var(--mu)">2do contacto</td><td><b>TAMARA</b></td><td><span class="tag tw">WAPP</span></td><td class="num">26</td><td class="num">24</td><td id="cf7"><span style="color:#8B5CF6cc;font-family:monospace;font-size:.75rem">92.3%</span></td><td id="cfb7"><div class="pbar"><div class="ptrack"><div class="pfill" style="width:92.3%;background:#8B5CF6cc"></div></div><span class="pval" style="color:#8B5CF6cc">92.3%</span></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ins warn">
+    <strong>Observación:</strong> El canal de listados involucra 314 contactos en dos etapas (1er contacto Iris/Moni → 2do contacto Frank/Tamara/Nancy) y produce 62 iniciados (19.7%). El canal WAPP produce 82 iniciados con solo 93 contactos (88.2%). Escalar WAPP es la oportunidad de mejora más inmediata.
+  </div>
+
+</div>
+
+<!-- ====================================================== EMBUDO -->
+<div id="view-embudo" class="view active">
+
+  <div class="ins">
+    <strong>Cómo leer el embudo:</strong> cada barra representa el volumen de contactos en ese estado. "Iniciados" son casos que arrancaron formalmente. "Sin respuesta" es la principal fuente de pérdida, especialmente en el canal listados.
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--na)"></span>NANCY — 130 contactos · 72.3% conv.</div>
+      <div class="funnel" id="fn-nancy"><div class="fstep">
+        <div class="flabel">Iniciados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:72.3%;background:#10B981">94</div></div></div>
+        <div class="fnum" style="color:#10B981">94</div>
+      </div><div class="fstep">
+        <div class="flabel">Sin respuesta</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:15.4%;background:#F85149">20</div></div></div>
+        <div class="fnum" style="color:#F85149">20</div>
+      </div><div class="fstep">
+        <div class="flabel">Encaminados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:8.5%;background:#60A5FA">11</div></div></div>
+        <div class="fnum" style="color:#60A5FA">11</div>
+      </div><div class="fstep">
+        <div class="flabel">Archivados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#6B7280"></div></div></div>
+        <div class="fnum" style="color:#6B7280">1</div>
+      </div><div class="fstep">
+        <div class="flabel">Revocados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#FB923C"></div></div></div>
+        <div class="fnum" style="color:#FB923C">3</div>
+      </div><div class="fstep">
+        <div class="flabel">A recuperar</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#FBBF24"></div></div></div>
+        <div class="fnum" style="color:#FBBF24">1</div>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--ta)"></span>TAMARA — 155 contactos · 43.9% conv.</div>
+      <div class="funnel" id="fn-tamara"><div class="fstep">
+        <div class="flabel">Iniciados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:43.9%;background:#10B981">68</div></div></div>
+        <div class="fnum" style="color:#10B981">68</div>
+      </div><div class="fstep">
+        <div class="flabel">Sin respuesta</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:52.9%;background:#F85149">82</div></div></div>
+        <div class="fnum" style="color:#F85149">82</div>
+      </div><div class="fstep">
+        <div class="flabel">Encaminados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#60A5FA"></div></div></div>
+        <div class="fnum" style="color:#60A5FA">1</div>
+      </div><div class="fstep">
+        <div class="flabel">Archivados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#6B7280"></div></div></div>
+        <div class="fnum" style="color:#6B7280">3</div>
+      </div><div class="fstep">
+        <div class="flabel">A recuperar</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#FBBF24"></div></div></div>
+        <div class="fnum" style="color:#FBBF24">1</div>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="cd" style="--dc:var(--fr)"></span>FRANK — 122 contactos · 16.4% conv.</div>
+      <div class="funnel" id="fn-frank"><div class="fstep">
+        <div class="flabel">Iniciados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:16.4%;background:#10B981">20</div></div></div>
+        <div class="fnum" style="color:#10B981">20</div>
+      </div><div class="fstep">
+        <div class="flabel">Sin respuesta</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:73.0%;background:#F85149">89</div></div></div>
+        <div class="fnum" style="color:#F85149">89</div>
+      </div><div class="fstep">
+        <div class="flabel">Encaminados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.7%;background:#60A5FA">7</div></div></div>
+        <div class="fnum" style="color:#60A5FA">7</div>
+      </div><div class="fstep">
+        <div class="flabel">Archivados</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#6B7280">5</div></div></div>
+        <div class="fnum" style="color:#6B7280">5</div>
+      </div><div class="fstep">
+        <div class="flabel">A recuperar</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:5.0%;background:#FBBF24"></div></div></div>
+        <div class="fnum" style="color:#FBBF24">1</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct"><span class="cd" style="--dc:#aaa"></span>Comparativo de estados — los tres captadores</div>
+    <div class="leg">
+      <div class="li"><div class="ld" style="background:var(--na)"></div>Nancy</div>
+      <div class="li"><div class="ld" style="background:var(--ta)"></div>Tamara</div>
+      <div class="li"><div class="ld" style="background:var(--fr)"></div>Frank</div>
+    </div>
+    <div class="cw h280"><canvas id="c-estados-comp" height="560" style="display: block; box-sizing: border-box; height: 280px; width: 1303px;" width="2607"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="ct"><span class="cd" style="--dc:#aaa"></span>Tabla completa de estados por captador</div>
+    <table class="dt">
+      <thead><tr><th>Estado</th><th>Nancy</th><th>%N</th><th>Tamara</th><th>%T</th><th>Frank</th><th>%F</th><th>Total</th><th>%Ttl</th></tr></thead>
+      <tbody id="tb-estados"><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10B981;margin-right:6px"></span>Iniciados</td>
+      <td class="num">94</td><td class="num">72.3%</td>
+      <td class="num">68</td><td class="num">43.9%</td>
+      <td class="num">20</td><td class="num">16.4%</td>
+      <td class="num">182</td><td class="num">44.7%</td>
+    </tr><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#F85149;margin-right:6px"></span>Sin respuesta</td>
+      <td class="num">20</td><td class="num">15.4%</td>
+      <td class="num">82</td><td class="num">52.9%</td>
+      <td class="num">89</td><td class="num">73.0%</td>
+      <td class="num">191</td><td class="num">46.9%</td>
+    </tr><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#60A5FA;margin-right:6px"></span>Encaminados</td>
+      <td class="num">11</td><td class="num">8.5%</td>
+      <td class="num">1</td><td class="num">0.6%</td>
+      <td class="num">7</td><td class="num">5.7%</td>
+      <td class="num">19</td><td class="num">4.7%</td>
+    </tr><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6B7280;margin-right:6px"></span>Archivados</td>
+      <td class="num">1</td><td class="num">0.8%</td>
+      <td class="num">3</td><td class="num">1.9%</td>
+      <td class="num">5</td><td class="num">4.1%</td>
+      <td class="num">9</td><td class="num">2.2%</td>
+    </tr><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#FB923C;margin-right:6px"></span>Revocados</td>
+      <td class="num">3</td><td class="num">2.3%</td>
+      <td class="num">0</td><td class="num">0.0%</td>
+      <td class="num">0</td><td class="num">0.0%</td>
+      <td class="num">3</td><td class="num">0.7%</td>
+    </tr><tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#FBBF24;margin-right:6px"></span>A recuperar</td>
+      <td class="num">1</td><td class="num">0.8%</td>
+      <td class="num">1</td><td class="num">0.6%</td>
+      <td class="num">1</td><td class="num">0.8%</td>
+      <td class="num">3</td><td class="num">0.7%</td>
+    </tr><tr class="tr"><td>TOTALES</td><td class="num">130</td><td></td><td class="num">155</td><td></td><td class="num">122</td><td></td><td class="num">407</td><td class="num">100%</td></tr></tbody>
+    </table>
+  </div>
+
+</div>
 
 </div><!-- main -->
-</div><!-- app-content -->
 
 <script>
-// ---- Google Sheets CSV URLs ----
-const BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-5g14gBau4POCt036ru4puKPuE8atYDM_zzbwtggZ9DxRZ3PFc0lCOME8CDm-Jw/pub';
-const URLS = {
-  resumen:    `${BASE}?gid=574041247&single=true&output=csv`,
-  evolucion:  `${BASE}?gid=1139356912&single=true&output=csv`,
-  derivacion: `${BASE}?gid=1799972421&single=true&output=csv`,
-  wapp:       `${BASE}?gid=1031474871&single=true&output=csv`,
+// ============================================================
+// DATA — actualizar estos valores cuando cambie el Excel
+// ============================================================
+const D = {
+  nancy: {
+    total: 130,
+    conv: 0.7231,
+    estados: {
+      'INICIADOS':    {WAPP:58, TAM:2,  NANCY:32, IRIS:1,  MONI:1,  total:94},
+      'SIN RESPUESTA':{WAPP:1,  TAM:0,  NANCY:2,  IRIS:11, MONI:6,  total:20},
+      'ARCHIVADO':    {WAPP:1,  TAM:0,  NANCY:0,  IRIS:0,  MONI:0,  total:1},
+      'REVOCADO':     {WAPP:1,  TAM:1,  NANCY:1,  IRIS:0,  MONI:0,  total:3},
+      'ENCAMINADOS':  {WAPP:6,  TAM:0,  NANCY:5,  IRIS:0,  MONI:0,  total:11},
+      'A RECUPERAR':  {WAPP:0,  TAM:0,  NANCY:1,  IRIS:0,  MONI:0,  total:1},
+    },
+    totales: {WAPP:67, TAM:3, NANCY:41, IRIS:12, MONI:7, total:130},
+    convFuente: {WAPP:0.8657, TAM:0.6667, NANCY:0.7805, IRIS:0.0833, MONI:0.1429}
+  },
+  tamara: {
+    total: 155,
+    conv: 0.4387,
+    estados: {
+      'INICIADOS':    {WAPP:24, TAM:29, LUCAS:6, IRIS:4,  MONI:5,  total:68},
+      'SIN RESPUESTA':{WAPP:0,  TAM:1,  LUCAS:2, IRIS:38, MONI:41, total:82},
+      'ARCHIVADO':    {WAPP:1,  TAM:2,  LUCAS:0, IRIS:0,  MONI:0,  total:3},
+      'REVOCADO':     {WAPP:0,  TAM:0,  LUCAS:0, IRIS:0,  MONI:0,  total:0},
+      'ENCAMINADOS':  {WAPP:1,  TAM:0,  LUCAS:0, IRIS:0,  MONI:0,  total:1},
+      'A RECUPERAR':  {WAPP:0,  TAM:1,  LUCAS:0, IRIS:0,  MONI:0,  total:1},
+    },
+    totales: {WAPP:26, TAM:33, LUCAS:8, IRIS:42, MONI:46, total:155},
+    convFuente: {WAPP:0.9231, TAM:0.8788, LUCAS:0.75, IRIS:0.0952, MONI:0.1087}
+  },
+  frank: {
+    total: 122,
+    conv: 0.1639,
+    estados: {
+      'INICIADOS':    {IRIS:14, MONI:6,  total:20},
+      'SIN RESPUESTA':{IRIS:51, MONI:38, total:89},
+      'ARCHIVADO':    {IRIS:3,  MONI:2,  total:5},
+      'REVOCADO':     {IRIS:0,  MONI:0,  total:0},
+      'ENCAMINADOS':  {IRIS:5,  MONI:2,  total:7},
+      'A RECUPERAR':  {IRIS:0,  MONI:1,  total:1},
+    },
+    totales: {WAPP:0, TAM:0, LUCAS:0, IRIS:73, MONI:49, total:122},
+    convFuente: {IRIS:0.1918, MONI:0.1224}
+  },
+  primerContacto: {
+    IRIS:  {contactos:127, iniciados:19, pct:0.1496},
+    MONI:  {contactos:102, iniciados:12, pct:0.1176},
+    NANCY: {contactos:41,  iniciados:32, pct:0.7805},
+    TAMARA:{contactos:33,  iniciados:29, pct:0.8788},
+  },
+  segContactoList: {
+    FRANK: {contactos:122, iniciados:20, pct:0.1639},
+    TAMARA:{contactos:88,  iniciados:9,  pct:0.1023},
+    NANCY: {contactos:19,  iniciados:2,  pct:0.1053},
+  },
+  segContactoWapp: {
+    NANCY: {contactos:67, iniciados:58, pct:0.8657},
+    TAMARA:{contactos:26, iniciados:24, pct:0.9231},
+  }
 };
 
-// ---- Chart registry (to destroy before recreating) ----
+// ============================================================
+// CHART DEFAULTS
+// ============================================================
 const charts = {};
+const C = {na:'#10B981',ta:'#3B82F6',fr:'#F59E0B',wp:'#8B5CF6',ls:'#EC4899',lc:'#14B8A6',mn:'#A78BFA',gi:'#10B981',gs:'#F85149',ge:'#60A5FA',ga:'#6B7280',gr:'#FB923C',gk:'#FBBF24',grid:'#21262D',txt:'#7D8590'};
+const tip={backgroundColor:'#1C2333',borderColor:'#21262D',borderWidth:1,titleColor:'#E6EDF3',bodyColor:'#7D8590',padding:10};
+const sc={grid:{color:C.grid},ticks:{color:C.txt,font:{size:11}}};
 
-function destroyChart(id) {
-  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+function mkChart(id,type,data,extra={}){
+  if(charts[id]) charts[id].destroy();
+  const ctx=document.getElementById(id); if(!ctx)return;
+  charts[id]=new Chart(ctx,{type,data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.txt,font:{size:11},boxWidth:8,padding:10}},tooltip:tip},scales:{x:sc,y:sc},...extra}});
 }
 
-// ---- CSV parser ----
-function parseCSV(text) {
-  return text.trim().split('\n').map(row =>
-    row.split(',').map(c => c.replace(/^"|"$/g, '').trim())
-  );
+// ============================================================
+// HELPERS
+// ============================================================
+function s(id,v){const e=document.getElementById(id);if(e)e.innerHTML=v;}
+function p(a,b){return b?(a/b*100).toFixed(1)+'%':'—';}
+function fp(v){return(v*100).toFixed(1)+'%';}
+function pbar(v,color,max=1){
+  const w=Math.min(100,(typeof v==='number'&&v<=1?v*100:v/max*100)).toFixed(1);
+  return `<div class="pbar"><div class="ptrack"><div class="pfill" style="width:${w}%;background:${color}"></div></div><span class="pval" style="color:${color}">${typeof v==='number'&&v<=1?fp(v):v}</span></div>`;
 }
 
-function toNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
-function pct(a,b) { return b ? (a/b*100).toFixed(1)+'%' : '—'; }
+// ============================================================
+// RENDER RESUMEN
+// ============================================================
+function renderResumen(){
+  s('cv-nancy-tot',  pbar(D.nancy.conv,  C.na));
+  s('cv-tamara-tot', pbar(D.tamara.conv, C.ta));
+  s('cv-frank-tot',  pbar(D.frank.conv,  C.fr));
+  s('cv-global-tot', pbar(182/407,       '#aaa'));
 
-// ---- Chart defaults ----
-const C = { tamara:'#3B82F6', frank:'#F59E0B', nancy:'#10B981', wapp:'#8B5CF6', total:'#475569', grid:'#21262D', text:'#7D8590' };
-const tooltipOpts = { backgroundColor:'#1C2333', borderColor:'#21262D', borderWidth:1, titleColor:'#E6EDF3', bodyColor:'#7D8590', padding:10 };
-const scaleOpts = { grid:{color:C.grid}, ticks:{color:C.text, font:{size:11}} };
+  mkChart('c-ini-cap','doughnut',{
+    labels:['Nancy (94)','Tamara (68)','Frank (20)'],
+    datasets:[{data:[94,68,20],backgroundColor:[C.na,C.ta,C.fr],borderColor:'#0D1117',borderWidth:3,hoverOffset:5}]
+  },{cutout:'58%',scales:{},plugins:{legend:{position:'bottom',labels:{color:C.txt,font:{size:11},boxWidth:8,padding:9}},tooltip:tip}});
 
-function makeChart(id, type, data, extraOpts={}) {
-  destroyChart(id);
-  const ctx = document.getElementById(id);
-  if (!ctx) return;
-  charts[id] = new Chart(ctx, {
-    type,
-    data,
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels:{color:C.text,font:{size:11},boxWidth:10,padding:12} }, tooltip: tooltipOpts },
-      scales: { x: scaleOpts, y: scaleOpts },
-      ...extraOpts
-    }
-  });
+  mkChart('c-estados-global','doughnut',{
+    labels:['Iniciados (182)','Sin respuesta (191)','Encaminados (19)','Archivados (9)','Revocados (3)','A recuperar (3)'],
+    datasets:[{data:[182,191,19,9,3,3],backgroundColor:[C.gi,C.gs,C.ge,C.ga,C.gr,C.gk],borderColor:'#0D1117',borderWidth:3,hoverOffset:5}]
+  },{cutout:'55%',scales:{},plugins:{legend:{position:'bottom',labels:{color:C.txt,font:{size:11},boxWidth:8,padding:7}},tooltip:tip}});
 }
 
-// ---- PARSE HELPERS ----
-// Find row where first cell matches value (case-insensitive partial)
-function findRow(rows, keyword) {
-  return rows.find(r => r[0] && r[0].toUpperCase().includes(keyword.toUpperCase()));
+// ============================================================
+// RENDER CAPTADORES
+// ============================================================
+function renderCaptadores(){
+  // Conv bars in tables
+  [[D.nancy.convFuente.WAPP,'nw1',C.wp],[D.nancy.convFuente.NANCY,'nw2',C.na],[D.nancy.convFuente.TAM,'nw3',C.ta],[D.nancy.convFuente.IRIS,'nw4',C.ls],[D.nancy.convFuente.MONI,'nw5',C.mn],
+   [D.tamara.convFuente.WAPP,'tw1',C.wp],[D.tamara.convFuente.TAM,'tw2',C.ta],[D.tamara.convFuente.LUCAS,'tw3',C.lc],[D.tamara.convFuente.IRIS,'tw4',C.ls],[D.tamara.convFuente.MONI,'tw5',C.mn],
+   [D.frank.convFuente.IRIS,'fw1',C.ls],[D.frank.convFuente.MONI,'fw2',C.mn]
+  ].forEach(([v,id,color])=>s(id,pbar(v,color)));
+
+  // Stacked bar — contactos por captador y fuente
+  mkChart('c-fuentes-stk','bar',{
+    labels:['Nancy','Tamara','Frank'],
+    datasets:[
+      {label:'WAPP',   data:[67,26,0],  backgroundColor:C.wp, stack:'s',borderRadius:0},
+      {label:'Tamara', data:[3,33,0],   backgroundColor:C.ta, stack:'s',borderRadius:0},
+      {label:'Lucas',  data:[0,8,0],    backgroundColor:C.lc, stack:'s',borderRadius:0},
+      {label:'Nancy',  data:[41,0,0],   backgroundColor:C.na+'88', stack:'s',borderRadius:0},
+      {label:'Iris',   data:[12,42,73], backgroundColor:C.ls, stack:'s',borderRadius:0},
+      {label:'Moni',   data:[7,46,49],  backgroundColor:C.mn, stack:'s',borderRadius:0},
+    ]
+  },{scales:{x:{stacked:true,...sc},y:{stacked:true,...sc}}});
+
+  // Iniciados por fuente
+  mkChart('c-ini-fuente','bar',{
+    labels:['Nancy','Tamara','Frank'],
+    datasets:[
+      {label:'WAPP',  data:[58,24,0],  backgroundColor:C.wp,  stack:'s',borderRadius:0},
+      {label:'Propio',data:[32,29,0],  backgroundColor:C.na,  stack:'s',borderRadius:0},
+      {label:'Tamara',data:[2,0,0],    backgroundColor:C.ta,  stack:'s',borderRadius:0},
+      {label:'Lucas', data:[0,6,0],    backgroundColor:C.lc,  stack:'s',borderRadius:0},
+      {label:'Iris',  data:[1,4,14],   backgroundColor:C.ls,  stack:'s',borderRadius:0},
+      {label:'Moni',  data:[1,5,6],    backgroundColor:C.mn,  stack:'s',borderRadius:0},
+    ]
+  },{scales:{x:{stacked:true,...sc},y:{stacked:true,...sc}}});
 }
 
-// Find all rows between two keywords (exclusive)
-function rowsBetween(rows, startKw, endKw) {
-  let capturing = false;
-  const result = [];
-  for (const r of rows) {
-    const v = (r[0]||'').toUpperCase();
-    if (!capturing && v.includes(startKw.toUpperCase())) { capturing = true; continue; }
-    if (capturing && endKw && v.includes(endKw.toUpperCase())) break;
-    if (capturing && r[0]) result.push(r);
-  }
-  return result;
-}
-
-const MESES_ES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-function isMes(v) { return MESES_ES.includes((v||'').toUpperCase()); }
-
-// ---- RENDER FUNCTIONS ----
-
-function renderResumen(rows) {
-  // Find totals table rows — look for rows with captador names
-  const captadores = ['TAMARA','FRANK','NANCY'];
-  const data = {};
-  for (const r of rows) {
-    const name = (r[0]||'').toUpperCase();
-    if (captadores.includes(name)) {
-      data[name] = { casos: toNum(r[1]), pct: r[2], prom: r[3], mejor: r[4] };
-    }
-  }
-
-  // Monthly data
-  const monthly = {};
-  for (const r of rows) {
-    if (isMes(r[0])) {
-      monthly[r[0].toUpperCase()] = { tamara: toNum(r[1]), frank: toNum(r[2]), nancy: toNum(r[3]) };
-    }
-  }
-
-  const meses = Object.keys(monthly);
-  const tamaraArr = meses.map(m=>monthly[m].tamara);
-  const frankArr  = meses.map(m=>monthly[m].frank);
-  const nancyArr  = meses.map(m=>monthly[m].nancy);
-  const totalArr  = meses.map((_,i)=>tamaraArr[i]+frankArr[i]+nancyArr[i]);
-  const grandTotal = tamaraArr.reduce((a,b)=>a+b,0) + frankArr.reduce((a,b)=>a+b,0) + nancyArr.reduce((a,b)=>a+b,0);
-
-  // KPIs
-  const T = data['TAMARA']?.casos || tamaraArr.reduce((a,b)=>a+b,0);
-  const F = data['FRANK']?.casos  || frankArr.reduce((a,b)=>a+b,0);
-  const N = data['NANCY']?.casos  || nancyArr.reduce((a,b)=>a+b,0);
-  const GT = T+F+N || grandTotal;
-
-  document.getElementById('kpi-total').textContent = GT;
-  document.getElementById('kpi-tamara').textContent = T;
-  document.getElementById('kpi-frank').textContent  = F;
-  document.getElementById('kpi-nancy').textContent  = N;
-  document.getElementById('kpi-tamara-pct').textContent = pct(T,GT)+' del total';
-  document.getElementById('kpi-frank-pct').textContent  = pct(F,GT)+' del total';
-  document.getElementById('kpi-nancy-pct').textContent  = pct(N,GT)+' del total';
-
-  // Table
-  const tbody = document.getElementById('table-resumen-body');
-  const rows2 = [
-    ['TAMARA', T, C.tamara, 'tag-tamara', data['TAMARA']?.mejor || '—'],
-    ['FRANK',  F, C.frank,  'tag-frank',  data['FRANK']?.mejor  || '—'],
-    ['NANCY',  N, C.nancy,  'tag-nancy',  data['NANCY']?.mejor  || '—'],
+// ============================================================
+// RENDER CONVERSIÓN
+// ============================================================
+function renderConversion(){
+  const rows=[
+    {cap:'NANCY',  fuente:'WAPP',   cont:67,  ini:58, pct:0.8657, cn:C.na, cf:C.wp},
+    {cap:'NANCY',  fuente:'Nancy',  cont:41,  ini:32, pct:0.7805, cn:C.na, cf:C.na},
+    {cap:'NANCY',  fuente:'Tamara', cont:3,   ini:2,  pct:0.6667, cn:C.na, cf:C.ta},
+    {cap:'NANCY',  fuente:'Iris',   cont:12,  ini:1,  pct:0.0833, cn:C.na, cf:C.ls},
+    {cap:'NANCY',  fuente:'Moni',   cont:7,   ini:1,  pct:0.1429, cn:C.na, cf:C.mn},
+    {cap:'TAMARA', fuente:'WAPP',   cont:26,  ini:24, pct:0.9231, cn:C.ta, cf:C.wp},
+    {cap:'TAMARA', fuente:'Tamara', cont:33,  ini:29, pct:0.8788, cn:C.ta, cf:C.ta},
+    {cap:'TAMARA', fuente:'Lucas',  cont:8,   ini:6,  pct:0.75,   cn:C.ta, cf:C.lc},
+    {cap:'TAMARA', fuente:'Iris',   cont:42,  ini:4,  pct:0.0952, cn:C.ta, cf:C.ls},
+    {cap:'TAMARA', fuente:'Moni',   cont:46,  ini:5,  pct:0.1087, cn:C.ta, cf:C.mn},
+    {cap:'FRANK',  fuente:'Iris',   cont:73,  ini:14, pct:0.1918, cn:C.fr, cf:C.ls},
+    {cap:'FRANK',  fuente:'Moni',   cont:49,  ini:6,  pct:0.1224, cn:C.fr, cf:C.mn},
   ];
-  tbody.innerHTML = rows2.map(([name,casos,color,tag,mejor])=>`
+  const cls={NANCY:'tn',TAMARA:'tt',FRANK:'tf'};
+  document.getElementById('tb-conv').innerHTML=rows.map(r=>`
     <tr>
-      <td><span class="tag ${tag}">${name}</span></td>
-      <td class="num">${casos}</td>
-      <td class="num">${pct(casos,GT)}</td>
-      <td class="num">${(casos/Math.max(meses.length,1)).toFixed(1)}</td>
-      <td style="font-size:.75rem">${mejor}</td>
-    </tr>
-  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${GT}</td><td class="num">100%</td><td class="num">${(GT/Math.max(meses.length,1)).toFixed(1)}</td><td>—</td></tr>`;
+      <td><span class="tag ${cls[r.cap]}">${r.cap}</span></td>
+      <td style="font-size:.72rem">${r.fuente}</td>
+      <td class="num">${r.cont}</td>
+      <td class="num" style="color:var(--gi)">${r.ini}</td>
+      <td class="num" style="color:${r.cf}">${fp(r.pct)}</td>
+      <td style="min-width:120px">${pbar(r.pct,r.cf)}</td>
+    </tr>`).join('');
 
-  // Mini bars
-  document.getElementById('mini-bars').innerHTML = [
-    ['TAMARA', T, C.tamara], ['FRANK', F, C.frank], ['NANCY', N, C.nancy]
-  ].map(([name,casos,color])=>`
-    <div class="mini-bar-item">
-      <div class="mini-bar-header">
-        <span style="color:${color};font-weight:500">${name}</span>
-        <span class="num" style="color:var(--muted)">${casos} · ${pct(casos,GT)}</span>
-      </div>
-      <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${pct(casos,GT)};background:${color}"></div></div>
-    </div>
-  `).join('');
+  mkChart('c-conv-bar','bar',{
+    labels:['Nancy\n(total)','Tamara\n(total)','Frank\n(total)','Iris\n(1er ctto)','Moni\n(1er ctto)'],
+    datasets:[{
+      label:'Tasa de conversión',
+      data:[72.3,43.9,16.4,15.0,11.8],
+      backgroundColor:[C.na,C.ta,C.fr,C.ls,C.mn],
+      borderRadius:6
+    }]
+  },{plugins:{legend:{display:false},tooltip:tip},scales:{x:sc,y:{...sc,ticks:{...sc.ticks,callback:v=>v+'%'},max:100}}});
 
-  // Insight
-  const maxCaptador = F > T && F > N ? 'Frank' : T > N ? 'Tamara' : 'Nancy';
-  document.getElementById('insight-resumen').innerHTML = `<strong>Dato clave:</strong> ${maxCaptador} lidera la captación con ${F} casos (${pct(F,GT)} del total). Frank creció de ${frankArr[0]} casos en ${meses[0]} a ${frankArr[frankArr.length-1]} en ${meses[meses.length-1]}. Tamara tuvo su pico en ${meses[tamaraArr.indexOf(Math.max(...tamaraArr))]} (${Math.max(...tamaraArr)} casos) y mostró tendencia decreciente hacia el final del período.`;
-
-  // Pie
-  makeChart('chart-pie-total', 'doughnut', {
-    labels: [`Tamara (${T})`, `Frank (${F})`, `Nancy (${N})`],
-    datasets: [{ data:[T,F,N], backgroundColor:[C.tamara,C.frank,C.nancy], borderColor:'#0D1117', borderWidth:3, hoverOffset:6 }]
-  }, { cutout:'62%', plugins:{ legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:12}}, tooltip:tooltipOpts } });
-}
-
-function renderEvolucion(rows) {
-  const monthly = {};
-  for (const r of rows) {
-    if (isMes(r[0])) {
-      monthly[r[0].toUpperCase()] = { tamara:toNum(r[1]), frank:toNum(r[2]), nancy:toNum(r[3]) };
-    }
-  }
-  const meses = Object.keys(monthly);
-  const shortMes = meses.map(m=>m.slice(0,3));
-  const T = meses.map(m=>monthly[m].tamara);
-  const F = meses.map(m=>monthly[m].frank);
-  const N = meses.map(m=>monthly[m].nancy);
-  const TOT = meses.map((_,i)=>T[i]+F[i]+N[i]);
-
-  // KPIs
-  const frankGrowth = F[0] ? Math.round((F[F.length-1]-F[0])/F[0]*100) : 0;
-  document.getElementById('kpi-frank-growth').textContent = (frankGrowth>=0?'+':'')+frankGrowth+'%';
-  document.getElementById('kpi-frank-growth-sub').textContent = `De ${F[0]} (${shortMes[0]}) a ${F[F.length-1]} (${shortMes[shortMes.length-1]})`;
-
-  const maxT = Math.max(...T), minT = Math.min(...T);
-  const tVar = maxT ? Math.round((minT-maxT)/maxT*100) : 0;
-  document.getElementById('kpi-tamara-var').textContent = (tVar>=0?'+':'')+tVar+'%';
-  document.getElementById('kpi-tamara-var-sub').textContent = `De ${maxT} (pico) a ${minT} (mín)`;
-
-  const maxTot = Math.max(...TOT), minTot = Math.min(...TOT);
-  document.getElementById('kpi-best-month').textContent = maxTot;
-  document.getElementById('kpi-best-month-sub').textContent = meses[TOT.indexOf(maxTot)];
-  document.getElementById('kpi-worst-month').textContent = minTot;
-  document.getElementById('kpi-worst-month-sub').textContent = meses[TOT.indexOf(minTot)];
-
-  // Table
-  document.getElementById('table-evol-body').innerHTML = meses.map((m,i)=>`
-    <tr>
-      <td>${m}</td>
-      <td class="num">${T[i]}</td><td class="num">${F[i]}</td><td class="num">${N[i]}</td><td class="num">${TOT[i]}</td>
-      <td class="num">${pct(T[i],TOT[i])}</td><td class="num">${pct(F[i],TOT[i])}</td><td class="num">${pct(N[i],TOT[i])}</td>
-    </tr>
-  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${T.reduce((a,b)=>a+b,0)}</td><td class="num">${F.reduce((a,b)=>a+b,0)}</td><td class="num">${N.reduce((a,b)=>a+b,0)}</td><td class="num">${TOT.reduce((a,b)=>a+b,0)}</td><td colspan="3"></td></tr>`;
-
-  // Line
-  makeChart('chart-line-evol', 'line', {
-    labels: shortMes,
-    datasets: [
-      { label:'Tamara', data:T, borderColor:C.tamara, backgroundColor:C.tamara+'22', fill:true, tension:.35, pointRadius:5 },
-      { label:'Frank',  data:F, borderColor:C.frank,  backgroundColor:C.frank+'22',  fill:true, tension:.35, pointRadius:5 },
-      { label:'Nancy',  data:N, borderColor:C.nancy,  backgroundColor:C.nancy+'22',  fill:true, tension:.35, pointRadius:5 },
-      { label:'Total',  data:TOT, borderColor:C.total, backgroundColor:'transparent', fill:false, tension:.35, pointRadius:4, borderDash:[4,4] },
-    ]
-  });
-
-  // Grouped bar
-  makeChart('chart-bar-evol', 'bar', {
-    labels: shortMes,
-    datasets: [
-      { label:'Tamara', data:T, backgroundColor:C.tamara, borderRadius:4 },
-      { label:'Frank',  data:F, backgroundColor:C.frank,  borderRadius:4 },
-      { label:'Nancy',  data:N, backgroundColor:C.nancy,  borderRadius:4 },
-    ]
-  });
-
-  // 100% stacked
-  const pT = T.map((_,i)=>+(T[i]/TOT[i]*100).toFixed(1));
-  const pF = F.map((_,i)=>+(F[i]/TOT[i]*100).toFixed(1));
-  const pN = N.map((_,i)=>+(N[i]/TOT[i]*100).toFixed(1));
-  makeChart('chart-stacked-pct', 'bar', {
-    labels: shortMes,
-    datasets: [
-      { label:'Tamara', data:pT, backgroundColor:C.tamara, stack:'s' },
-      { label:'Frank',  data:pF, backgroundColor:C.frank,  stack:'s' },
-      { label:'Nancy',  data:pN, backgroundColor:C.nancy,  stack:'s' },
-    ]
-  }, { scales: { x:{stacked:true,...scaleOpts}, y:{stacked:true,max:100,...scaleOpts,ticks:{...scaleOpts.ticks,callback:v=>v+'%'}} } });
-}
-
-function renderDerivacion(rows) {
-  // Look for derivation rows: personas que derivaron
-  const derivadores = {};
-  for (const r of rows) {
-    const name = (r[0]||'').toUpperCase().trim();
-    if (name && !name.includes('TOTAL') && !name.includes('CAPTADOR') && !name.includes('QUIEN') && name.length > 1 && !isMes(name)) {
-      const tam = toNum(r[1]), frank = toNum(r[2]), nancy = toNum(r[3]);
-      if (tam+frank+nancy > 0) derivadores[name] = { tamara:tam, frank, nancy };
-    }
-  }
-
-  const iris  = derivadores['IRIS']   || {tamara:3,  frank:69, nancy:0};
-  const moni  = derivadores['MONICA'] || derivadores['MONI'] || {tamara:5, frank:50, nancy:0};
-  const irisTotal = iris.tamara+iris.frank+iris.nancy;
-  const moniTotal = moni.tamara+moni.frank+moni.nancy;
-
-  // KPIs
-  document.getElementById('kpi-iris-total').textContent = irisTotal;
-  document.getElementById('kpi-iris-sub').textContent = `${pct(iris.frank,irisTotal)} fueron a Frank`;
-  document.getElementById('kpi-moni-total').textContent = moniTotal;
-  document.getElementById('kpi-moni-sub').textContent = `${pct(moni.frank,moniTotal)} fueron a Frank`;
-
-  const frankFromIM = iris.frank + moni.frank;
-  const tamaraFromIM = iris.tamara + moni.tamara;
-  const frankTotal = Object.values(derivadores).reduce((a,d)=>a+d.frank,0);
-  const tamaraTotal = Object.values(derivadores).reduce((a,d)=>a+d.tamara,0);
-
-  document.getElementById('kpi-frank-from-im').textContent = frankFromIM;
-  document.getElementById('kpi-frank-from-im-sub').textContent = `de ${frankTotal} totales (${pct(frankFromIM,frankTotal)})`;
-  document.getElementById('kpi-tamara-from-im').textContent = tamaraFromIM;
-  document.getElementById('kpi-tamara-from-im-sub').textContent = `de ${tamaraTotal} totales (${pct(tamaraFromIM,tamaraTotal)})`;
-
-  // Insight
-  document.getElementById('insight-deriva').innerHTML = `<strong>Desbalance crítico:</strong> Iris y Monica derivan el ${pct(iris.frank,irisTotal)} y ${pct(moni.frank,moniTotal)} de sus casos a Frank respectivamente. Tamara recibe apenas ${tamaraFromIM} casos de ellas y se nutre principalmente de fuentes propias. Esto sugiere un criterio de derivación informal no documentado.`;
-
-  // Table
-  const names = Object.keys(derivadores);
-  document.getElementById('table-deriva-body').innerHTML = names.map(name=>{
-    const d = derivadores[name];
-    const tot = d.tamara+d.frank+d.nancy;
-    return `<tr><td>${name}</td><td class="num">${d.tamara}</td><td class="num">${d.frank}</td><td class="num">${d.nancy}</td><td class="num">${tot}</td></tr>`;
-  }).join('') + (() => {
-    const tt=names.reduce((a,n)=>a+derivadores[n].tamara,0);
-    const tf=names.reduce((a,n)=>a+derivadores[n].frank,0);
-    const tn=names.reduce((a,n)=>a+derivadores[n].nancy,0);
-    return `<tr class="total-row"><td>TOTAL</td><td class="num">${tt}</td><td class="num">${tf}</td><td class="num">${tn}</td><td class="num">${tt+tf+tn}</td></tr>`;
-  })();
-
-  // Pie Iris
-  makeChart('chart-pie-iris','doughnut',{
-    labels:[`A Tamara (${iris.tamara})`,`A Frank (${iris.frank})`],
-    datasets:[{data:[iris.tamara,iris.frank],backgroundColor:[C.tamara,C.frank],borderColor:'#0D1117',borderWidth:3}]
-  },{cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:10}},tooltip:tooltipOpts}});
-
-  // Pie Monica
-  makeChart('chart-pie-moni','doughnut',{
-    labels:[`A Tamara (${moni.tamara})`,`A Frank (${moni.frank})`],
-    datasets:[{data:[moni.tamara,moni.frank],backgroundColor:[C.tamara,C.frank],borderColor:'#0D1117',borderWidth:3}]
-  },{cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:C.text,font:{size:11},boxWidth:10,padding:10}},tooltip:tooltipOpts}});
-
-  // Bar
-  makeChart('chart-bar-deriva','bar',{
-    labels: names,
+  mkChart('c-conv-canal','bar',{
+    labels:['Nancy','Tamara'],
     datasets:[
-      {label:'A Tamara', data:names.map(n=>derivadores[n].tamara), backgroundColor:C.tamara, borderRadius:4},
-      {label:'A Frank',  data:names.map(n=>derivadores[n].frank),  backgroundColor:C.frank,  borderRadius:4},
-      {label:'A Nancy',  data:names.map(n=>derivadores[n].nancy),  backgroundColor:C.nancy,  borderRadius:4},
+      {label:'Canal WAPP',     data:[86.6,92.3], backgroundColor:C.wp,      borderRadius:6},
+      {label:'Canal listados', data:[8.3,9.5],   backgroundColor:C.ls+'88', borderRadius:6},
     ]
-  });
+  },{scales:{x:sc,y:{...sc,ticks:{...sc.ticks,callback:v=>v+'%'},max:100}}});
 }
 
-function renderWapp(rows) {
-  const wappData = {};
-  for (const r of rows) {
-    if (isMes(r[0])) {
-      wappData[r[0].toUpperCase()] = {
-        tamaraWapp:  toNum(r[1]),
-        tamaraTot:   toNum(r[2]),
-        nancyWapp:   toNum(r[4]),
-        nancyTot:    toNum(r[5]),
-      };
-    }
+// ============================================================
+// RENDER CANALES
+// ============================================================
+function renderCanales(){
+  const flujo=[
+    [19/127,C.ls,'cf1','cfb1'],[12/102,C.mn,'cf2','cfb2'],
+    [20/122,C.fr,'cf3','cfb3'],[9/88,C.ta,'cf4','cfb4'],[2/19,C.na,'cf5','cfb5'],
+    [58/67,C.wp,'cf6','cfb6'],[24/26,C.wp+'cc','cf7','cfb7'],
+  ];
+  flujo.forEach(([v,col,idv,idb])=>{ s(idv,`<span style="color:${col};font-family:monospace;font-size:.75rem">${fp(v)}</span>`); s(idb,pbar(v,col)); });
+
+  mkChart('c-canal-vol','bar',{
+    labels:['Iris\n1er ctto','Moni\n1er ctto','Nancy\nWAPP','Tamara\nWAPP','Frank\nlistados','Tamara\nlistados','Nancy\nlistados'],
+    datasets:[{label:'Contactos',data:[127,102,67,26,122,88,19],backgroundColor:[C.ls,C.mn,C.wp,C.wp+'bb',C.fr,C.ta,C.na],borderRadius:5}]
+  },{plugins:{legend:{display:false},tooltip:tip}});
+
+  mkChart('c-canal-ini','bar',{
+    labels:['Iris','Moni','Nancy\nWAPP','Tamara\nWAPP','Frank\nlist.','Tamara\nlist.','Nancy\nlist.'],
+    datasets:[{label:'Iniciados',data:[19,12,58,24,20,9,2],backgroundColor:[C.ls,C.mn,C.wp,C.wp+'bb',C.fr,C.ta,C.na],borderRadius:5}]
+  },{plugins:{legend:{display:false},tooltip:tip}});
+}
+
+// ============================================================
+// RENDER EMBUDO
+// ============================================================
+function renderEmbudo(){
+  const E=[
+    {k:'INICIADOS',    l:'Iniciados',    col:C.gi},
+    {k:'SIN RESPUESTA',l:'Sin respuesta',col:C.gs},
+    {k:'ENCAMINADOS',  l:'Encaminados',  col:C.ge},
+    {k:'ARCHIVADO',    l:'Archivados',   col:C.ga},
+    {k:'REVOCADO',     l:'Revocados',    col:C.gr},
+    {k:'A RECUPERAR',  l:'A recuperar',  col:C.gk},
+  ];
+
+  function funnel(id,data,color,tot){
+    document.getElementById(id).innerHTML=E.map(e=>{
+      const v=data[e.k]?.total||0; if(!v)return'';
+      const w=Math.max(5,(v/tot*100)).toFixed(1);
+      return `<div class="fstep">
+        <div class="flabel">${e.l}</div>
+        <div class="fwrap"><div class="ftrack"><div class="ffill" style="width:${w}%;background:${e.col}">${v>3?v:''}</div></div></div>
+        <div class="fnum" style="color:${e.col}">${v}</div>
+      </div>`;
+    }).join('');
   }
+  funnel('fn-nancy', D.nancy.estados,  C.na, D.nancy.total);
+  funnel('fn-tamara',D.tamara.estados, C.ta, D.tamara.total);
+  funnel('fn-frank', D.frank.estados,  C.fr, D.frank.total);
 
-  const meses = Object.keys(wappData);
-  const shortMes = meses.map(m=>m.slice(0,3));
-  const tW = meses.map(m=>wappData[m].tamaraWapp);
-  const tT = meses.map(m=>wappData[m].tamaraTot);
-  const nW = meses.map(m=>wappData[m].nancyWapp);
-  const nT = meses.map(m=>wappData[m].nancyTot);
-
-  const totalTW = tW.reduce((a,b)=>a+b,0);
-  const totalTT = tT.reduce((a,b)=>a+b,0);
-  const totalNW = nW.reduce((a,b)=>a+b,0);
-  const combined = tW.map((v,i)=>v+nW[i]);
-  const maxComb = Math.max(...combined);
-
-  document.getElementById('kpi-wapp-tamara').textContent = totalTW;
-  document.getElementById('kpi-wapp-tamara-sub').textContent = `${pct(totalTW,totalTT)} de sus ${totalTT} casos`;
-  document.getElementById('kpi-wapp-nancy').textContent = totalNW;
-  document.getElementById('kpi-wapp-peak').textContent = maxComb;
-  document.getElementById('kpi-wapp-peak-sub').textContent = meses[combined.indexOf(maxComb)];
-
-  // Table
-  document.getElementById('table-wapp-body').innerHTML = meses.map((m,i)=>`
-    <tr>
-      <td>${m}</td>
-      <td class="num">${tW[i]}</td>
-      <td class="num">${tT[i]}</td>
-      <td class="num" style="${tW[i]>tT[i]?'color:var(--red)':''}">${pct(tW[i],tT[i])}</td>
-      <td class="num">${nW[i]}</td>
-      <td class="num">${nT[i]}</td>
-    </tr>
-  `).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${totalTW}</td><td class="num">${totalTT}</td><td class="num">${pct(totalTW,totalTT)}</td><td class="num">${totalNW}</td><td class="num">${nT.reduce((a,b)=>a+b,0)}</td></tr>`;
-
-  // WAPP por mes
-  makeChart('chart-bar-wapp-mes','bar',{
-    labels: shortMes,
+  mkChart('c-estados-comp','bar',{
+    labels:E.map(e=>e.l),
     datasets:[
-      {label:'Tamara WAPP', data:tW, backgroundColor:C.tamara, borderRadius:4},
-      {label:'Nancy WAPP',  data:nW, backgroundColor:C.nancy,  borderRadius:4},
+      {label:'Nancy',  data:E.map(e=>D.nancy.estados[e.k]?.total||0),  backgroundColor:C.na, borderRadius:4},
+      {label:'Tamara', data:E.map(e=>D.tamara.estados[e.k]?.total||0), backgroundColor:C.ta, borderRadius:4},
+      {label:'Frank',  data:E.map(e=>D.frank.estados[e.k]?.total||0),  backgroundColor:C.fr, borderRadius:4},
     ]
   });
 
-  // Tamara WAPP vs total
-  const tOther = tT.map((v,i)=>Math.max(0,v-tW[i]));
-  makeChart('chart-bar-wapp-tamara','bar',{
-    labels: shortMes,
-    datasets:[
-      {label:'WAPP',          data:tW,     backgroundColor:C.wapp,        borderRadius:0, stack:'s'},
-      {label:'Otros canales', data:tOther, backgroundColor:C.tamara+'55', borderRadius:0, stack:'s'},
-    ]
-  },{scales:{x:{stacked:true,...scaleOpts},y:{stacked:true,...scaleOpts}}});
-
-  // Nancy
-  makeChart('chart-bar-wapp-nancy','bar',{
-    labels: shortMes,
-    datasets:[
-      {label:'Registros WAPP', data:nW, backgroundColor:C.wapp,       borderRadius:4},
-      {label:'Casos captados', data:nT, backgroundColor:C.nancy+'55', borderRadius:4},
-    ]
-  });
+  document.getElementById('tb-estados').innerHTML=E.map(e=>{
+    const n=D.nancy.estados[e.k]?.total||0;
+    const t=D.tamara.estados[e.k]?.total||0;
+    const f=D.frank.estados[e.k]?.total||0;
+    return `<tr>
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${e.col};margin-right:6px"></span>${e.l}</td>
+      <td class="num">${n}</td><td class="num">${p(n,D.nancy.total)}</td>
+      <td class="num">${t}</td><td class="num">${p(t,D.tamara.total)}</td>
+      <td class="num">${f}</td><td class="num">${p(f,D.frank.total)}</td>
+      <td class="num">${n+t+f}</td><td class="num">${p(n+t+f,407)}</td>
+    </tr>`;
+  }).join('')+`<tr class="tr"><td>TOTALES</td><td class="num">130</td><td></td><td class="num">155</td><td></td><td class="num">122</td><td></td><td class="num">407</td><td class="num">100%</td></tr>`;
 }
 
-// ---- MAIN LOADER ----
-async function loadAllData() {
-  const dot  = document.getElementById('status-dot');
-  const txt  = document.getElementById('status-text');
-  dot.className = 'status-dot loading';
-  txt.textContent = 'Actualizando...';
-
-  document.getElementById('app-loader').style.display = 'flex';
-  document.getElementById('app-content').style.display = 'none';
-  document.getElementById('app-error').style.display   = 'none';
-
-  try {
-    const [r1, r2, r3, r4] = await Promise.all([
-      fetch(URLS.resumen).then(r=>r.text()),
-      fetch(URLS.evolucion).then(r=>r.text()),
-      fetch(URLS.derivacion).then(r=>r.text()),
-      fetch(URLS.wapp).then(r=>r.text()),
-    ]);
-
-    renderResumen(parseCSV(r1));
-    renderEvolucion(parseCSV(r2));
-    renderDerivacion(parseCSV(r3));
-    renderWapp(parseCSV(r4));
-
-    document.getElementById('app-loader').style.display  = 'none';
-    document.getElementById('app-content').style.display = 'block';
-    dot.className = 'status-dot ok';
-    txt.textContent = 'Datos actualizados';
-    const now = new Date();
-    document.getElementById('last-updated').textContent = `Última actualización: ${now.toLocaleTimeString('es-AR')}  ·  `;
-  } catch(e) {
-    console.error(e);
-    document.getElementById('app-loader').style.display = 'none';
-    document.getElementById('app-error').style.display  = 'block';
-    dot.className = 'status-dot error';
-    txt.textContent = 'Error al cargar';
-  }
-}
-
-function setView(name, el) {
+// ============================================================
+// NAV
+// ============================================================
+function sv(name,el){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
   el.classList.add('active');
 }
 
-// ---- INIT ----
-loadAllData();
+// ============================================================
+// INIT
+// ============================================================
+renderResumen();
+renderCaptadores();
+renderConversion();
+renderCanales();
+renderEmbudo();
 </script>
-</body>
-</html>
+
+
+</body></html>
